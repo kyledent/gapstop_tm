@@ -6,6 +6,8 @@ function f = gsg_generate_tm_filters(p,o,s)
 
 %% Check for filters 
 
+disp('Generating filters...');
+
 % Initialize struct
 f = struct();
 

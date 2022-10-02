@@ -1,4 +1,4 @@
-function gsg_template_match(rootdir,param_name,n_cores)
+function gsg_template_match(rootdir,param_name,n_cores,random_seed)
 %% BT - originally there was procnum as a parameter - that was always run
 % in parallel, for this minimal case, the this was exchanged for a simple 
 % loop
@@ -46,9 +46,29 @@ o = gsg_prepare_parallel_tm(p,o,s);      % Calcalate coordinates of tiles
 o.tomo_num = num2str(p.tomo_num);
 
 
+%%%%% Prepare for parallel template matching %%%%%            
 %% Initialize
-o = gsg_generate_tm_bpf(p,o);             % Generate bandpass filter 
-o = gsg_store_random_seed(o);
+o = gsg_generate_tm_bpf(p,o);             % Generate bandpass filter
+
+% This is here for testing purposes only - the seed should normally be
+% generated always on-the-fly
+if(nargin==4)
+    if(ischar(random_seed))
+        rs=dlmread(random_seed);
+    else
+        rs=random_seed;
+    end
+    o.rseed=rs;
+else
+    o = gsg_store_random_seed(o);   
+end
+
+o = gsg_initialize_phase_randomization(p,o);  % Generate noise maps
+gsg_optimize_fft_wisdom(o.tilesize,'single');    % Optimize fft
+    
+    
+% Initialize filter array
+f = gsg_generate_tm_filters(p,o,s);
 
 %% Begin big loop
 %% BT - this one should be in the future parallelized
@@ -57,18 +77,8 @@ for i=1:n_cores
     o.procnum=i;
     s.nn = ['Node',num2str(i),': '];
     
-    %%%%% Prepare for parallel template matching %%%%%            
-                
-    o = gsg_initialize_phase_randomization(p,o,s);  % Generate noise maps
-    disp([s.nn,'Optimizing FFT wisdom...']);
-    gsg_optimize_fft_wisdom(o.tilesize,'single');    % Optimize fft
-
-
-
-    %%%%% Perform parallel template matching %%%%%
-
     % Parallel template match
-    gsg_stopgap_parallel_tm(p,o,s);  
+    gsg_stopgap_parallel_tm(p,o,s,f);  
 
 end        
 

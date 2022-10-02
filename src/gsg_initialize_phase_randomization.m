@@ -1,4 +1,4 @@
-function o = gsg_initialize_phase_randomization(p,o,s)
+function o = gsg_initialize_phase_randomization(p,o)
 %% randomize_phases_under_bpf
 % Generate noise volumes by randomizing the phases under the areas passed
 % through by the bandpass filter.
@@ -22,7 +22,7 @@ end
 
 
 %% Randomize phases for each map
-disp([s.nn,'Initialize parameters for phase-randomization...']);
+disp('Initialize parameters for phase-randomization...');
 
 
 % Find pass-through indices
@@ -33,7 +33,7 @@ o.n_pt_pix = numel(o.pt_idx);
 o.pr_tmpl = cell(1,1);
 
 % Calculate phase-randomized volues
-disp([s.nn,'Generating phase-randomized volumes...']);
+disp('Generating phase-randomized volumes...');
 
     
 % Split amplitudes and phases

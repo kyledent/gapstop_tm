@@ -5,6 +5,8 @@ function gsg_optimize_fft_wisdom(boxsize,precision)
 % WW 12-2018
 
 
+disp('Optimizing FFT wisdom...');
+
 %% Check check
 
 % Default precision

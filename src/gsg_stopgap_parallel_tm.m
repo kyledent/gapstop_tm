@@ -1,4 +1,4 @@
-function gsg_stopgap_parallel_tm(p,o,s)
+function gsg_stopgap_parallel_tm(p,o,s,f)
 %% stopgap_parallel_tm
 % Perform parallel template matching on the tomogram defined in the
 % parameter file for the given index.
@@ -31,12 +31,6 @@ v.o_map = zeros(c_size,'int16');        % Initialize output orientation maps
 if o.noise_corr
     v.n_map = ones(c_size,'single')*-2;        % Initialize output CC maps
 end
-
-
-
-% Initialize filter array
-disp([s.nn,'Generating filters...']);
-f = gsg_generate_tm_filters(p,o,s);
 
 
 % Prepare tiles

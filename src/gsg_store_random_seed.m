@@ -11,6 +11,10 @@ disp('Generating random seed !!!');
 % Generate seed
 rng('shuffle');
 o.rseed = round(rand(1)*(2^32));
+
+% For testing purposes - the test data were computed with the following
+% seed
+%o.rseed =455467941;
     
 
 
