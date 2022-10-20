@@ -343,7 +343,8 @@ if (ip == 'l')
 
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-const int *dims_i, *dims_o,*dimension;
+int dimension;
+const mwSize *dims_i, *dims_o;
 char *ip;
 float *center, *euler_A;
 
