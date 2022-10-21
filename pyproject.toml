@@ -9,3 +9,6 @@ dependencies = [
     "numpy",
     "jax",
 ]
+
+[project.optional-dependencies]
+tests = ["pytest"]

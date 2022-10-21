@@ -1,0 +1,13 @@
+image: gitlab-registry.mpcdf.mpg.de/mpcdf/module-image
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+tests:
+  stage: test
+  script:
+    - module load anaconda/3/2021.11
+    - pip install -v .[tests]
+    - pip install --upgrade "jax[cpu]"
+    - pytest -v tests/
