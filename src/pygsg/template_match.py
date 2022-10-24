@@ -1,22 +1,15 @@
-import matlab.engine
-from .stopgap_parallel_tm import stopgap_parallel_tm
+from . import preprocess, stopgap_parallel_tm, stopgap_final_tm
 
-m = matlab.engine.start_matlab()
-p, o, s, f = m.gsg_preprocess(rootdir, param_name, n_core, random_seed, True, nargout=4)
+def template_match(rootdir, param_name, n_cores, random_seed):
 
-for i in range(n_cores):
-    
-    o["procnum"] = i;
-    s["nn"] = "Node" + str(i) +": "
-    
-    # Parallel template match
-    stopgap_parallel_tm(p,o,s,f);  
+    p, o, s, f = preprocess(rootdir, param_name, n_cores, random_seed, False)
 
-end        
+    for i in range(1, n_cores + 1):
 
-m.gsg_stopgap_final_tm(p,s,o);  
+        o['procnum'] = i
+        s.nn = f'Node{str(i)}: '
 
-print('Template matching finished!');
+        stopgap_parallel_tm(p, o, s, f)
 
-
-
+    stopgap_final_tm(p, s, o)
+    print('Template matching finished!')

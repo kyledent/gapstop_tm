@@ -8,4 +8,5 @@ def stopgap_parallel_tm(p,o,s,f):
 
     Original: WW 04-2019
     """
+    # TODO: Implement stopgap_parallel_tm
     raise NotImplementedError
