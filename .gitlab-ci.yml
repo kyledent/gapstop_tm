@@ -1,5 +1,13 @@
 image: gitlab-registry.mpcdf.mpg.de/mpcdf/module-image
 
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/pip-cache"
+
+cache:
+  paths:
+    - "$CI_PROJECT_DIR/pip-cache"
+  key: "$CI_PROJECT_ID"
+
 workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH'
