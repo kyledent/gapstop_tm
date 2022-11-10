@@ -8,6 +8,7 @@ tests:
   stage: test
   script:
     - module load anaconda/3/2021.11
+    - export LD_LIBRARY_PATH=${ANACONDA_HOME}/lib:${LD_LIBRARY_PATH}
     - pip install -v .[tests]
     - pip install --upgrade "jax[cpu]"
     - pytest -v tests/
