@@ -1,6 +1,11 @@
 """Read tile/mask from mrcfile."""
+import warnings
 import numpy as np
 import mrcfile
+
+# warn since this feature is in contrast to how mrcfile treats data
+msg = "Due to compatibility with gsg_read_tm_tiles, read_tm_tiles also " + \
+      "transposes the extracted tile! This might change in the future."
 
 def read_tm_tiles(p, o, ftype):
     """Read tile or mask as given by 'ftype'.
@@ -20,6 +25,7 @@ def read_tm_tiles(p, o, ftype):
     out: numpy.ndarray
         Array with the tomogram tile or mask.
     """
+    warnings.warn(msg, category=RuntimeWarning)
 
     if ftype == "tomo":
         fname = p["tomo_name"]
