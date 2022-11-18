@@ -1,9 +1,13 @@
 """Port of matlab's del2."""
 
 from functools import partial
+import warnings
 
 import jax.numpy as jnp
 from jax import jit
+
+msg = "pygsg.del2 implements matlab's del2 behaviour of scaling the " + \
+      "result by 1/4 for ndim <= 2 and by 1/(2*ndim) for ndim > 2."
 
 
 @partial(jit, static_argnames=["axis", "mode"])
@@ -82,6 +86,8 @@ def del2(x):
     out: jax.DeviceArray
         Result of the action of the scaled Laplace operator on x.
     """
+    warnings.warn(msg, category=RuntimeWarning)
+
     out = jnp.zeros(x.shape)
     ndim = out.ndim
     for i in range(ndim):
