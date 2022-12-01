@@ -2,10 +2,273 @@
 
 Not yet functional port from matlab to python.
 """
+from functools import partial
 
-def stopgap_parallel_tm(p,o,s,f):
-    """Perform parallel template matching
+import jax.numpy as np
+from jax.lax import pmax
+from jax import vmap, pmap
 
-    Original: WW 04-2019
+from .read_tm_tiles import read_tm_tiles
+from .prepare_tiles_tm import prepare_tiles_tm
+from .rotation import rotate_volume
+
+def _get_padsize(tile, padded_size):
+    """Non-jittable calculation of per-tile padsize.
+
+    Computing the padsize from the target tilesize and the size of the template
+    cannot be done inside a jit since the padsize would be depending on a
+    traced array.
     """
-    raise NotImplementedError
+    pad    = np.array(padded_size) - np.array(tile.shape)
+    after  = pad // 2
+    before = after + ( pad % 2 )
+    # the following looks a little overly complicated but like this it
+    # works equally for jax.DeviceArray as well as numpy.ndarray
+    return tuple([(i.item(), j.item()) for i,j in zip(before, after)])
+    
+def _normalize_under_mask(vol, mask):
+    """Normalize ref[mask] to standard normal distribution."""
+
+    m = np.nanmean(np.where(mask > 0, vol, np.nan))
+    s = np.nanstd(np.where(mask > 0, vol, np.nan), ddof=1)
+    vol = vol - m
+    vol = vol / s
+    return vol * mask;
+
+def _autocorrelation(vol, mask=None):
+    
+    if not mask is None:
+        vol = vol * mask
+
+    # compute autocorrelation function
+    ft   = np.fft.fftn(vol)
+    corr = ft * np.conj(ft)
+    acf  = np.real(np.fft.ifftn(corr))
+
+    # shift and rescale
+    acf = np.fft.ifftshift(acf) / acf[0,0,0]
+
+    return acf
+
+def _calculate_flcf(mref, mask, conjTarget, conjTarget2):
+    """Calculate fast local correlation function.
+
+    A function to calculate the "Roseman" style fast-local correlation
+    function (doi:10.1016/S0304-3991(02)00333-9). The exact derivation I used
+    copmes from a combination of (doi:10.1016/S0304-3991(02)00333-9) and 
+    DYNAMO.
+
+    Parameters
+    ----------
+    mref: array-like
+        Masked and normalized reference; this has mean 0 and stdev
+        1 for the pixels under the mask. 
+    mask: array-like
+        Mask applied to reference.
+    conjTarget: array-like
+        The complex conjugate of the Fourier transform of the target.
+    conjTarget2: array-like
+        The complex conjugate of the Fourier transform of the square of
+        the target. 
+    
+    Returns
+    -------
+    out: jax.DeviceArray
+        Map with correlation coefficients.
+    """
+
+    boxsize = np.array(mref.shape)
+    n_pix = np.sum(mask)
+
+    # Calculate initial Fourier transforms
+    mref = np.fft.fftn(mref)
+    mask = np.fft.fftn(mask)
+
+    # Calculate numerator of equation
+    numerator = np.real(np.fft.ifftn(mref * conjTarget))
+
+    # Calculate denominator in three steps
+    sigma_a = np.real(np.fft.ifftn(mask * conjTarget2) / n_pix)
+    sigma_b = np.real(np.fft.ifftn(mask * conjTarget) / n_pix)**2
+    denominator = n_pix * np.sqrt(sigma_a - sigma_b)
+
+    # Shifted FLCL map
+    cc_map = np.real(numerator / denominator)
+
+    # Calculate map and do a much of flips to get orientation correct...
+    cen    = np.floor(boxsize / 2).astype(int) + 1
+    cc_map = np.flip(cc_map)
+    cc_map = np.roll(cc_map, cen, (0,1,2))
+
+    return cc_map
+
+@partial(
+    vmap,
+    in_axes=(None,) * 7 + (0, None),
+    axis_name='noise',
+    out_axes=(None, None),
+)
+@partial(
+    vmap,
+    in_axes=(0,) + (None,) * 8,
+    axis_name='angles',
+    out_axes=(None,0)
+)
+def _calculate_scores(
+    euler,
+    tmpl,
+    mask,
+    padsize,
+    conj_tile,
+    conj_tile2,
+    tmpl_filt,
+    pr_tmpl = None,
+    scoring_fcn = None,
+):
+    """Computing scores mapped over angles and noise-maps."""
+
+    # Rotate volumes
+    rot_tmpl = rotate_volume(tmpl, euler)
+    rot_mask = rotate_volume(mask, euler)
+    rot_mask = np.where(rot_mask < np.exp(-2.0), 0.0, rot_mask)
+
+    # Filter rotated template
+    rot_tmpl = np.real(np.fft.ifftn(np.fft.fftn(rot_tmpl) * tmpl_filt))
+
+    # Pad rotated volumes
+    rot_tmpl = np.pad(rot_tmpl, padsize)
+    rot_mask = np.pad(rot_mask, padsize)
+
+    # Normalize under mask
+    rot_tmpl = _normalize_under_mask(rot_tmpl, rot_mask)
+
+    # Calculate CC
+    score_map = _calculate_flcf(rot_tmpl, rot_mask, conj_tile, conj_tile2)
+
+    # Calculate SCF
+    if scoring_fcn == "scf":
+        acf         = _autocorrelation(rot_tmpl, rot_mask)
+        acf         = _normalize_under_mask(acf, rot_mask)
+        conj_score  =  np.conj(np.fft.fftn(score_map))
+        conj_score2 =  np.conj(np.fft.fftn(score_map**2))
+        score_map   = _calculate_flcf(acf, rMask, conj_score, conj_score2)
+
+    # collect all
+    score_map = pmax(score_map, 'angles')
+
+    # Calculate noise correlation
+    if not pr_tmpl is None:
+        # Rotate and filter
+        rra_tmpl = rotate_volume(pr_tmpl, euler)
+        rra_tmpl = np.real(np.fft.ifftn(np.fft.fftn(rra_tmpl) * tmpl_filt))
+        rra_tmpl = np.pad(rra_tmpl, padsize)
+
+        # Normalize under mask
+        raTmpl = _normalize_under_mask(rra_tmpl, rot_mask)
+
+        # Calculate CC
+        noise_map = _calculate_flcf(rra_tmpl, rot_mask, conj_tile, conj_tile2)
+
+    # collect all
+    noise_map = pmax(noise_map, 'noise') if not pr_tmpl is None else None
+
+    return score_map, noise_map
+
+def _prepare_tiles_tm(tile, tile_filt, apply_laplacian=False):
+    """Prepare tiles tm without posf interface."""
+
+    if apply_laplacian:
+        tile = del2(tile)
+
+    ft_tile = np.fft.fftn(tile)
+
+    # Apply filter
+    ft_tile   = ft_tile * tile_filt
+    ft_tile   = ft_tile.at[0,0,0].set(0)
+    filt_tile = np.real(np.fft.ifftn(ft_tile))
+
+    conj_tile  = np.conj(ft_tile)
+    conj_tile2 = np.conj(np.fft.fftn(filt_tile**2))
+
+    return conj_tile, conj_tile2
+
+@partial(
+    pmap,
+    in_axes=(0,) + (None,) * 10,
+    static_broadcasted_argnums=[4,8,9],
+)
+def _stopgap_parallel_tm(
+    tile,
+    angles,
+    tmpl,
+    mask,
+    padsize,
+    tmpl_filt,
+    tile_filt,
+    pr_tmpl,
+    scoring_fcn,
+    apply_laplacian,
+):
+    """Batched 'Perform parallel template matching'."""
+
+    conj_tile, conj_tile2 = _prepare_tiles_tm(
+        tile,
+        tile_filt,
+        apply_laplacian,
+    )
+
+    score_map, noise_map = _calculate_scores(
+        angles,
+        tmpl,
+        mask,
+        padsize,
+        conj_tile,
+        conj_tile2,
+        tmpl_filt,
+        pr_tmpl,
+        scoring_fcn,
+    )
+
+    return score_map, noise_map
+
+def stopgap_parallel_tm(p, o, s, f, procnums):
+    """Dispatch 'Perform parallel template matching'."""
+
+    # batch together tiles
+    tiles = []
+    for procs in procnums:
+      o["procnum"] = procs
+      tiles.append(read_tm_tiles(p, o, "tomo"))
+    tiles = np.stack(tiles)
+
+    # prepare data
+    angles          = np.array(o["ang"][0].T)
+    tmpl            = np.array(o["tmpl"][0])
+    mask            = np.array(o["mask"][0])
+    tilesize        = np.array(o["tilesize"][0]).astype(int)
+    tile_filt       = np.array(f["tile_filt"])
+    tmpl_filt       = np.array(f["tmpl_filt"])
+    scoring_fcn     = s["scoring_fcn"]
+    noise_corr      = o["noise_corr"]
+    apply_laplacian = p["apply_laplacian"]
+    padsize         = _get_padsize(tmpl, tilesize)
+    if noise_corr:
+        pr_tmpl     = np.stack([np.array(pr) for pr in o["pr_tmpl"][0]])
+    else:
+        raise RuntimeError("Case 'noise_corr = 0' not yet covered")
+
+    score_map, noise_map = _stopgap_parallel_tm(
+        tiles,
+        angles,
+        tmpl,
+        mask,
+        padsize,
+        tmpl_filt,
+        tile_filt,
+        pr_tmpl,
+        scoring_fcn,
+        apply_laplacian,
+    )
+
+    # temporary return
+    return score_map, noise_map
