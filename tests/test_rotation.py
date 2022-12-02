@@ -1,6 +1,6 @@
 import numpy as np
 
-from pygsg.rotation import rot3
+from pygsg.rotation import rot3, rotate_volume
 
 def test_rot3():
     """Test 3d rotations by euler angles."""
@@ -17,3 +17,14 @@ def test_rot3():
 
     #print("{:.10f}".format(np.linalg.norm(ra)))
     assert np.abs(np.linalg.norm(ra) - 851.1533203125) < 1.0e-8
+
+def test_center():
+    """Test with center."""
+
+    a = np.zeros((5,5,5))
+    a[1:4,1:4,1:4] = 1.0
+    angles = np.array([0,90,0])
+
+    ra = rotate_volume(a, angles)
+
+    assert np.allclose(np.sum(ra), 27.0)
