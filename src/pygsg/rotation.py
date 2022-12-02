@@ -43,3 +43,12 @@ def rot3(image, euler, center):
     rimage = interp(rgrid.T)
 
     return rimage.reshape(image.shape)
+
+def rotate_volume(vol, euler, center=None):
+    """Convenience wrapper around rot3 to mimick matlab interface."""
+
+    if center is None:
+        center = np.floor(np.array(vol.shape) / 2)
+
+    return rot3(vol, euler, center)
+    
