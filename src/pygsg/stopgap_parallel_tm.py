@@ -2,14 +2,15 @@
 
 Not yet functional port from matlab to python.
 """
+import pathlib
 from functools import partial
 
 import jax.numpy as np
 from jax.lax import pmax
+from jax._src.lax.parallel import pargmax
 from jax import vmap, pmap
 
 from .read_tm_tiles import read_tm_tiles
-from .prepare_tiles_tm import prepare_tiles_tm
 from .rotation import rotate_volume
 
 def _get_padsize(tile, padded_size):
@@ -104,15 +105,15 @@ def _calculate_flcf(mref, mask, conjTarget, conjTarget2):
 
 @partial(
     vmap,
-    in_axes=(None,) * 7 + (0, None),
-    axis_name='noise',
-    out_axes=(None, None),
+    in_axes=(0,) + (None,) * 8,
+    axis_name='angles',
+    out_axes=(None,) * 4,
 )
 @partial(
     vmap,
-    in_axes=(0,) + (None,) * 8,
-    axis_name='angles',
-    out_axes=(None,0)
+    in_axes=(None,) * 7 + (0, None),
+    axis_name='noise',
+    out_axes=(None,) * 4,
 )
 def _calculate_scores(
     euler,
@@ -153,10 +154,13 @@ def _calculate_scores(
         conj_score2 =  np.conj(np.fft.fftn(score_map**2))
         score_map   = _calculate_flcf(acf, rMask, conj_score, conj_score2)
 
-    # collect all
+    # reduce collect scores
+    angle_map = pargmax(score_map, 'angles')
     score_map = pmax(score_map, 'angles')
 
     # Calculate noise correlation
+    noise_map = None
+    score_raw = score_map
     if not pr_tmpl is None:
         # Rotate and filter
         rra_tmpl = rotate_volume(pr_tmpl, euler)
@@ -169,10 +173,13 @@ def _calculate_scores(
         # Calculate CC
         noise_map = _calculate_flcf(rra_tmpl, rot_mask, conj_tile, conj_tile2)
 
-    # collect all
-    noise_map = pmax(noise_map, 'noise') if not pr_tmpl is None else None
+        # reduce collect noise
+        noise_map = pmax(pmax(noise_map, 'noise'), 'angles')
 
-    return score_map, noise_map
+        score_map = (score_map - noise_map) / ( 1.0 - noise_map )
+        score_map = np.where(score_map > 0, score_map, 0)
+
+    return score_map, angle_map, noise_map, score_raw
 
 def _prepare_tiles_tm(tile, tile_filt, apply_laplacian=False):
     """Prepare tiles tm without posf interface."""
@@ -192,6 +199,10 @@ def _prepare_tiles_tm(tile, tile_filt, apply_laplacian=False):
 
     return conj_tile, conj_tile2
 
+def _noise_correction(score_map, noise_map):
+    """Apply noise correction to score_map."""
+
+
 @partial(
     pmap,
     in_axes=(0,) + (None,) * 10,
@@ -209,7 +220,7 @@ def _stopgap_parallel_tm(
     scoring_fcn,
     apply_laplacian,
 ):
-    """Batched 'Perform parallel template matching'."""
+    """Score calculation batched over tiles."""
 
     conj_tile, conj_tile2 = _prepare_tiles_tm(
         tile,
@@ -217,7 +228,7 @@ def _stopgap_parallel_tm(
         apply_laplacian,
     )
 
-    score_map, noise_map = _calculate_scores(
+    scores, angles, noise, score_raw = _calculate_scores(
         angles,
         tmpl,
         mask,
@@ -229,15 +240,15 @@ def _stopgap_parallel_tm(
         scoring_fcn,
     )
 
-    return score_map, noise_map
+    return scores, angles, noise, score_raw
 
-def stopgap_parallel_tm(p, o, s, f, procnums):
-    """Dispatch 'Perform parallel template matching'."""
+def stopgap_parallel_tm(p, o, s, f, tile_nums):
+    """Dispatch score calculation on a batch of tiles."""
 
-    # batch together tiles
+    # batch of tiles
     tiles = []
-    for procs in procnums:
-      o["procnum"] = procs
+    for t in tile_nums:
+      o["procnum"] = t # TODO: legacy nameing 'procnum' should go away
       tiles.append(read_tm_tiles(p, o, "tomo"))
     tiles = np.stack(tiles)
 
@@ -253,11 +264,11 @@ def stopgap_parallel_tm(p, o, s, f, procnums):
     apply_laplacian = p["apply_laplacian"]
     padsize         = _get_padsize(tmpl, tilesize)
     if noise_corr:
-        pr_tmpl     = np.stack([np.array(pr) for pr in o["pr_tmpl"][0]])
+        pr_tmpl = np.stack([np.array(pr) for pr in o["pr_tmpl"][0]])
     else:
-        raise RuntimeError("Case 'noise_corr = 0' not yet covered")
+        pr_tmpl = None
 
-    score_map, noise_map = _stopgap_parallel_tm(
+    score_map, angle_map, noise_map, scores_raw = _stopgap_parallel_tm(
         tiles,
         angles,
         tmpl,
@@ -270,5 +281,4 @@ def stopgap_parallel_tm(p, o, s, f, procnums):
         apply_laplacian,
     )
 
-    # temporary return
-    return score_map, noise_map
+    return score_map, angle_map, noise_map, scores_raw

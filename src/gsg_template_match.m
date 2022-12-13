@@ -10,7 +10,7 @@ function gsg_template_match(rootdir,param_name,n_cores,random_seed)
 % WW 05-2020
 
 %% preprocess
-[p, o, s, f] = gsg_preprocess(rootdir, param_name, n_cores, random_seed, false)
+[p, o, s, f] = gsg_preprocess(rootdir, param_name, n_cores, random_seed)
 
 
 %% Begin big loop
