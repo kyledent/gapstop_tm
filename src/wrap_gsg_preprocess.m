@@ -2,12 +2,7 @@ function [p,o,s,f] = wrap_gsg_preprocess(rootdir,param_name,n_cores,call_from_py
 %% wrap gsg_preprocess with save output to mat
 %% this is a temporary solution unit preprocessing is available from python
 
-if ~isfile("params.mat")
-    [p, o, s, f] = gsg_preprocess(rootdir, param_name, n_cores, random_seed);
-    save("params.mat", "p", "o", "s", "f")
-end
-
-load("params.mat")
+[p, o, s, f] = gsg_preprocess(rootdir, param_name, n_cores, random_seed);
 
 if call_from_python
     %% o.wedgelist:

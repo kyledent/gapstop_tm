@@ -4,6 +4,7 @@ Driver module for template matching, which can be started with
 func:`template_match`.
 """
 import pathlib
+import pickle
 
 import numpy as np
 import jax
@@ -12,17 +13,7 @@ import mrcfile
 import emfile
 
 from .stopgap_parallel_tm import stopgap_parallel_tm
-
-def _mton(posf, parent=None, pos=None):
-    """matlab to numpy array in posf structure hierarchy."""
-    if isinstance(posf, dict):
-        for k,v in posf.items():
-            _mton(v, posf, k)
-    elif isinstance(posf, list):
-        for i,v in enumerate(posf):
-            _mton(v, posf, i)
-    elif hasattr(posf, "tomemoryview"):
-        parent[pos] = np.array(posf.tomemoryview(), copy=False)
+from .matlab_preprocess import tmp_preprocess
 
 def _write_maps_cryo_format(p, o, s):
     """Transform output to em or mrc format."""
@@ -81,22 +72,8 @@ def template_match(rootdir, param_name, n_cores, random_seed=None):
         setup during testing.
     """
 
-    # ------- temporarily hook into matlab or fail verbosely
-    # ------- needs shared matlab session with name 'foo' and
-    # ------- env-var 'SGROOT' pointing to the matlab sources
-    # get parameters, setting, data and filter
-    import matlab.engine
-    import os
-    m = matlab.engine.connect_matlab('foo')
-    m.addpath(os.environ["SGROOT"])
-    args = (rootdir, param_name, n_cores, True)
-    if not random_seed is None:
-        args += (random_seed,)
-    p, o, s, f = m.wrap_gsg_preprocess(*args, nargout=4)
-    posf = {"p": p, "o": o, "s": s, "f": f}
-    _mton(posf)
-    p, o, s, f = posf["p"], posf["o"], posf["s"], posf["f"]
-    # -------
+    # TODO: once available replace with the new preprocessing routine
+    p, o, s, f = tmp_preprocess(rootdir, param_name, n_cores, random_seed)
 
     # initialize output
     # TODO: adapt to parallel IO, i.e.: driver=mpio
