@@ -9,6 +9,8 @@ dependencies = [
     "numpy",
     "jax",
     "mrcfile",
+    "emfile",
+    "h5py",
 ]
 
 [project.optional-dependencies]
