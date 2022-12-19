@@ -62,7 +62,7 @@ def _write_maps_cryo_format(p, o, s):
             _write_vol(noise.T, n_name)
             _write_vol(raw.T, r_name)
 
-def template_match(rootdir, param_name, n_cores, random_seed):
+def template_match(rootdir, param_name, n_cores, random_seed=None):
     """Run template matching.
 
     Starts template matching.
@@ -76,7 +76,7 @@ def template_match(rootdir, param_name, n_cores, random_seed):
         Filename of the input parameters.
     n_cores: int
         Number of tiles the tomogram is decomposed into.
-    random_seed: str
+    random_seed: str (optional)
         Filename containing a random seed used for deterministic simulation
         setup during testing.
     """
@@ -89,14 +89,10 @@ def template_match(rootdir, param_name, n_cores, random_seed):
     import os
     m = matlab.engine.connect_matlab('foo')
     m.addpath(os.environ["SGROOT"])
-    p, o, s, f = m.wrap_gsg_preprocess(
-        rootdir,
-        param_name,
-        n_cores,
-        random_seed,
-        True,
-        nargout=4
-    )
+    args = (rootdir, param_name, n_cores, True)
+    if not random_seed is None:
+        args += (random_seed,)
+    p, o, s, f = m.wrap_gsg_preprocess(*args, nargout=4)
     posf = {"p": p, "o": o, "s": s, "f": f}
     _mton(posf)
     p, o, s, f = posf["p"], posf["o"], posf["s"], posf["f"]

@@ -1,4 +1,4 @@
-function [p,o,s,f] = wrap_gsg_preprocess(rootdir,param_name,n_cores,random_seed,call_from_python)
+function [p,o,s,f] = wrap_gsg_preprocess(rootdir,param_name,n_cores,call_from_python,random_seed)
 %% wrap gsg_preprocess with save output to mat
 %% this is a temporary solution unit preprocessing is available from python
 
