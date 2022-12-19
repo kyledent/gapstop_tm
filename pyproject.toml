@@ -15,3 +15,6 @@ dependencies = [
 
 [project.optional-dependencies]
 tests = ["pytest"]
+
+[project.scripts]
+sg_tm = "pygsg.cli:sg_tm"
