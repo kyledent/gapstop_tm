@@ -1,3 +1,8 @@
+"""Stopgap template matching.
+
+Driver module for template matching, which can be started with
+func:`template_match`.
+"""
 import pathlib
 
 import numpy as np
@@ -58,7 +63,23 @@ def _write_maps_cryo_format(p, o, s):
             _write_vol(raw.T, r_name)
 
 def template_match(rootdir, param_name, n_cores, random_seed):
-    """Run template matching."""
+    """Run template matching.
+
+    Starts template matching.
+
+    Parameters
+    ----------
+    rootdir: str
+        Root directory containing simulation parameters and input- and
+        output folders.
+    param_name: str
+        Filename of the input parameters.
+    n_cores: int
+        Number of tiles the tomogram is decomposed into.
+    random_seed: str
+        Filename containing a random seed used for deterministic simulation
+        setup during testing.
+    """
 
     # ------- temporarily hook into matlab or fail verbosely
     # ------- needs shared matlab session with name 'foo' and
@@ -131,7 +152,8 @@ def template_match(rootdir, param_name, n_cores, random_seed):
 
             # store results
             for i,t in enumerate(batch):
-                # TODO: these are indices coming from matlab (see also comment                 # in read_tm_tiles); adjust once prepocessing comes from python
+                # TODO: these are indices coming from matlab (see also comment
+                # in read_tm_tiles); adjust once prepocessing comes from python
                 cs   = o["c"]["cs"][t].astype("int") - 1
                 ce   = o["c"]["ce"][t].astype("int")
                 cidx = tuple([slice(cs[j], ce[j]) for j in range(3)])

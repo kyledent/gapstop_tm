@@ -1,6 +1,8 @@
-"""Python port gsg_stopgap_parallel_tm.m
+"""Calculate flcf-scores.
 
-Not yet functional port from matlab to python.
+This module provides the public API `stopgap_parallel_tm` which provides
+the score calculation. This functionality is batched over a number of
+tiles given by available accelerator devices.
 """
 import pathlib
 from functools import partial
@@ -54,9 +56,10 @@ def _autocorrelation(vol, mask=None):
 def _calculate_flcf(mref, mask, conjTarget, conjTarget2):
     """Calculate fast local correlation function.
 
+    Original documentation:
     A function to calculate the "Roseman" style fast-local correlation
     function (doi:10.1016/S0304-3991(02)00333-9). The exact derivation I used
-    copmes from a combination of (doi:10.1016/S0304-3991(02)00333-9) and 
+    comes from a combination of (doi:10.1016/S0304-3991(02)00333-9) and
     DYNAMO.
 
     Parameters
@@ -243,8 +246,32 @@ def _stopgap_parallel_tm(
     return scores, angles, noise, score_raw
 
 def stopgap_parallel_tm(p, o, s, f, tile_nums):
-    """Dispatch score calculation on a batch of tiles."""
+    """Dispatch score calculation over a batch of tiles.
 
+    Parameters
+    ----------
+    p: dict-like
+        stopgap p.
+    o: dict-like
+        stopgap o.
+    s: dict-like
+        stopgap s.
+    f: dict-like
+        stopgap f.
+    tile_nums: list-like
+        Batch of tile indices to process in batch.
+
+    Returns
+    -------
+    score_map: jax.DeviceArray
+        Array with (noise-corrected) correlation coefficients.
+    angle_map: jax.DeviceArray
+        Array with angles for maximal correlation coefficients.
+    noise_map: jax.DeviceArray
+        Array with maximal noise correction coefficients.
+    raw_score_map: jax.DeviceArray
+       Raw (uncorrected) correlation coefficients.
+    """
     # batch of tiles
     tiles = []
     for t in tile_nums:
