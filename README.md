@@ -11,9 +11,11 @@ pip install sg_tm_gpu/
 
 Consider installation with `--user` or using a virtual environment.
 
-### Usage
+## Usage
 
-Since currently the setup of the 'posf' data structure is done with
+See `sg_tm --help` for a short help message.
+
+Since currently the setup of the 'posf' data structures is done with
 matlab, it is necessary to expose the path to the matlab source files
 via the environment variable 'SGROOT'. Furthermore matlab's python
 engine must be installed.
@@ -21,6 +23,15 @@ engine must be installed.
 Run template matching:
 
 ```bash
-sg_tm -r <rootdir> -p <param_name> -n <num_tiles> \
-      --random-seed <random_seed_file>
+sg_tm -r <rootdir> -p <param_name> [-n <num_tiles>] \
+      [--random-seed <random_seed_file>]
 ```
+### MPI support
+
+When using multiple ranks with, e.g., slurm, by default all ranks will get
+access to all allocated GPUs. Since jax by default allocates 90% of the GPU
+memory (for each rank) this will lead to OOM errors. It is thus necessary to
+either reduce the memory preallocation done by jax (see [here](
+https://jax.readthedocs.io/en/latest/gpu_memory_allocation.html)) or bind
+GPUs explicitly to ranks. With slurm this can, e.g., be achieved with
+`--gpu-bind=[verbose,]per_task:X` to bind each rank to the number `X` of GPUs.
