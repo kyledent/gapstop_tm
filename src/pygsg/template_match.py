@@ -102,7 +102,7 @@ def template_match(rootdir, param_name, n_cores, random_seed=None):
             'angles',
             shape=shape,
             dtype=np.int32,
-            fillvalue=0,
+            fillvalue=-1,
         )
 
         # prepare for batches of tile indices
