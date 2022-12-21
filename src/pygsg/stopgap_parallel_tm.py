@@ -171,7 +171,7 @@ def _calculate_scores(
         rra_tmpl = np.pad(rra_tmpl, padsize)
 
         # Normalize under mask
-        raTmpl = _normalize_under_mask(rra_tmpl, rot_mask)
+        rra_tmpl = _normalize_under_mask(rra_tmpl, rot_mask)
 
         # Calculate CC
         noise_map = _calculate_flcf(rra_tmpl, rot_mask, conj_tile, conj_tile2)
