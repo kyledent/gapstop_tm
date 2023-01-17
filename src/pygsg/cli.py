@@ -5,8 +5,6 @@ Command line interface to run template matching. See `sg_tm --help`.
 
 import argparse
 from .template_match import template_match
-from .matlab_preprocess import tmp_preprocess
-
 
 def sg_tm():
     """Shell entrypoint to run template matching."""
@@ -44,21 +42,8 @@ def sg_tm():
         help="optional filename with a random seed used for testing.",
         type=str,
     )
-    parser.add_argument(
-        "--preprocess",
-        help="run matlab-preprocessing prior to template matching.",
-        action="store_true",
-    )
 
     args = parser.parse_args()
-
-    if args.preprocess:
-        tmp_preprocess(
-            args.rootdir,
-            args.params,
-            args.ntiles,
-            args.random_seed,
-        )
 
     template_match(
         args.rootdir,
