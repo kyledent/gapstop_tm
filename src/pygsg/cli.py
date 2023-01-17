@@ -33,13 +33,12 @@ def sg_tm():
     parser.add_argument(
         "-n",
         "--ntiles",
-        help="number of tiles to decompose tomogram.",
+        help="(optional) number of tiles to decompose tomogram.",
         type=int,
-        required=True,
     )
     parser.add_argument(
         "--random-seed",
-        help="optional filename with a random seed used for testing.",
+        help="(optional) filename with a random seed used for testing.",
         type=str,
     )
 
