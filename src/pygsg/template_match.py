@@ -40,6 +40,14 @@ def _write_maps_cryo_format(p, o, s):
         scores = np.transpose(output["scores"])
         angles = np.transpose(output["angles"])
 
+        mask_name = p.get("tomo_mask_name")
+        if not mask_name is None and not mask_name == "none":
+            mask = mrcfile.read(mask_name)
+            scores *= mask.astype(np.float32)
+            angles += 1
+            angles *= mask.astype(np.int32)
+            angles -= 1
+
         _write_vol(scores, s_name)
         _write_vol(angles, o_name)
 
@@ -50,8 +58,8 @@ def _write_maps_cryo_format(p, o, s):
             noise = np.transpose(output["noise"])
             raw   = np.transpose(output["scores_raw"])
 
-            _write_vol(noise.T, n_name)
-            _write_vol(raw.T, r_name)
+            _write_vol(noise, n_name)
+            _write_vol(raw, r_name)
 
 def template_match(rootdir, param_name, n_cores, random_seed=None):
     """Run template matching.
