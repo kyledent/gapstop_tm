@@ -7,7 +7,7 @@ def template_match(rootdir, param_name, n_cores, random_seed):
 
     for i in range(1, n_cores + 1):
 
-        o['procnum'] = i
+        o.procnum = i
         s.nn = f'Node{str(i)}: '
 
         stopgap_parallel_tm(p, o, s, f)

@@ -1,4 +1,5 @@
 function p = gsg_update_tm_param(s,rootdir, param_name)
+% TODO: unused s?
 %% update_tm_param
 % Update STOPGAP Template Matching parameter file. At the start, the
 % parameter file is reloaded; if an index is given, that one is updated to

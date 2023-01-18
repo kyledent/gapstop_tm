@@ -42,6 +42,7 @@ rvol = zeros(dims,'single');
 
 % Call C-Function to do the calculations
 tom_rotatec(vol,rvol,single(eulers),'linear',single(center));
+% TODO: rotate_structure(vol, np.single(eulers))
 
 % Convert back to doubles
 if d

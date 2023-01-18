@@ -8,6 +8,7 @@ from .prepare_parallel_tm import prepare_parallel_tm
 from .generate_tm_bpf import generate_tm_bpf
 from .store_random_seed import store_random_seed
 from .initialize_phase_randomization import initialize_phase_randomization
+from .tm_filter import TMFilter
 
 
 def preprocess(rootdir, param_name, n_cores, random_seed, call_from_python=None):
@@ -20,6 +21,7 @@ def preprocess(rootdir, param_name, n_cores, random_seed, call_from_python=None)
 
     s = get_tm_settings(s, p.rootdr, 'tm_settings.txt')
 
+    # TODO: Change into an object
     o = {'n_cores': n_cores}
 
     o = parse_tm_directories(p, o, s)
@@ -27,7 +29,7 @@ def preprocess(rootdir, param_name, n_cores, random_seed, call_from_python=None)
     o = refresh_templates(p, o, s)
     o = prepare_parallel_tm(p, o, s)
 
-    o_tomo_num = str(p.tomo_num)
+    o.tomo_num = str(p.tomo_num)
 
     o = generate_tm_bpf(p, o)
 
@@ -36,23 +38,23 @@ def preprocess(rootdir, param_name, n_cores, random_seed, call_from_python=None)
             rs = np.loadtxt(random_seed)
         else:
             rs = random_seed
-        o['rseed'] = rs
+        o.rseed = rs
 
     o = store_random_seed(o)
 
     o = initialize_phase_randomization(p, o)
 
-    # "this one is probably not needed - will be done on GPU" - BT
     # optimize_fft_wisdom(o.tilesize, np.single)
 
+    f = TMFilter(p, o, s)
+
     if call_from_python:
-        # TODO: unknown fields function src: wf = fields(o.wedgelist(1))
-        fields = lambda *_: None
 
-        wf = fields(o['wedgelist'][0])
+        wf = o.wedgelist[0].keys
         for i in range(len(wf)):
-            setattr(o['tmp'], wf[i], [getattr(o['wedgelist'], wf[i])])
-        o['wedgelist'] = o['tmp']
+            setattr(o.tmp, wf[i], [getattr(o.wedgelist, wf[i])])
+        o.wedgelist = o.tmp
 
+    return p, o, s, f
 
 

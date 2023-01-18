@@ -11,6 +11,7 @@ function acf = gsg_autocorrelation(vol,mask)
 %% Calculate autocorrelation
 
 % Apply mask
+% TODO: question isn't mask "undefined" here? (so maybe nargin == 2?)
 if nargin == 1
     vol = vol.*mask;
 end 

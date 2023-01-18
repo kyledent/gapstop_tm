@@ -26,6 +26,7 @@ proj{1} = squeeze(sum(sum(mask,2),3));
 proj{2} = squeeze(sum(sum(mask,1),3));
 proj{3} = squeeze(sum(sum(mask,2),1));
 clear mask
+% TODO: why clear?
 
 % Determine boundaries
 o.bounds = zeros(3,3);    % Column vectors

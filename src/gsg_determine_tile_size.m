@@ -9,7 +9,7 @@ function o = gsg_determine_tile_size(p,o,s)
 
 if gsg_check_param(p,'tomo_mask_name')
     % Use boundaries
-    tomo_size = gsg_round_to_even(o.bounds(3,:));
+    tomo_size =  (o.bounds(3,:));
 else
     % Use actual tomogram size
     tomo_size = o.tomo_size;
@@ -18,11 +18,13 @@ end
 %% Determine tile size
 
 % Factorialize number of cores
+% TODO: Factorize instead of Factorialize?
 f = factor(o.n_cores);
 n_f = numel(f);
 
 % Make sure number of factors is divisible by 3
 if mod(n_f,3)
+    % TODO: Isn't it just positive mod(n_f, 3)?
     f = cat(2,f,ones(1,(ceil(n_f/3)*3)-n_f));
 end
 

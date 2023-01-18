@@ -4,7 +4,7 @@ function overrides = read_settings_override(rootdir,filename)
 %
 % WW 05-2018
 
-% Open .star file
+% Open .star file TODO: is it really a .star file?
 fid = fopen([rootdir,filename],'r');
 text = textscan(fid, '%s', 'Delimiter', '\n');
 

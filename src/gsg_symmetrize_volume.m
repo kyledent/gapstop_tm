@@ -139,6 +139,7 @@ n_angles = numel(angles);
 new_angles = cell(n_angles,1);
 
 % Convert init_euler
+% TODO: typo? should be gsg_*
 q1 = sg_euler2quaternion(init_euler(1),init_euler(2),init_euler(3));
 
 % Combine angles
