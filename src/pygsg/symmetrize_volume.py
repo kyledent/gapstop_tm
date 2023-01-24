@@ -7,7 +7,7 @@ from .combine_angles import combine_angles
 from .sum_rotations import sum_rotations
 
 
-def symmetrize_volume(vol, symmetry='c1', init_euler=np.array([]), center=np.array([]), reweight=True, binary=False):
+def symmetrize_volume(vol, symmetry='c1', init_euler=np.empty(0), center=np.array([]), reweight=True, binary=False):
 
     lower_symmetry = symmetry.lower()
     if lower_symmetry == 'c1':
@@ -26,14 +26,14 @@ def symmetrize_volume(vol, symmetry='c1', init_euler=np.array([]), center=np.arr
     else:
         raise TypeError("ACHTUNG!!! Invalid symmetry operator!!!")
 
-    if not init_euler.ndim == 0:
+    if not init_euler.size == 0:
         angles = combine_angles(angles, init_euler)
 
     sym_vol = sum_rotations(vol, angles, center, binary)
 
     if reweight:
-        sym_wei = sum_rotations(np.ones(vol.ndim, vol.dtype), angles, center)
+        sym_wei = sum_rotations(np.ones(vol.shape, vol.dtype), angles, center)
         sym_vol = sym_vol / sym_wei
     else:
-        sym_vol = sym_vol / angles.ndim
+        sym_vol = sym_vol / angles.size
     return sym_vol

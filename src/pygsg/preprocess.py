@@ -1,14 +1,11 @@
 import numpy as np
 from .update_tm_param import update_tm_param
 from .get_tm_settings import get_tm_settings
-from .parse_tm_directories import parse_tm_directories
-from .refresh_wedgelist import refresh_wedgelist
-from .refresh_templates import refresh_templates
-from .prepare_parallel_tm import prepare_parallel_tm
 from .generate_tm_bpf import generate_tm_bpf
 from .store_random_seed import store_random_seed
 from .initialize_phase_randomization import initialize_phase_randomization
 from .tm_filter import TMFilter
+from .tm_object import TMObject
 
 
 def preprocess(rootdir, param_name, n_cores, random_seed, call_from_python=None):
@@ -17,17 +14,11 @@ def preprocess(rootdir, param_name, n_cores, random_seed, call_from_python=None)
     print('Initializing...')
 
     print('Reading parameter file...')
-    p = update_tm_param(s, rootdir, param_name)
+    p = update_tm_param(rootdir, param_name)
 
     s = get_tm_settings(s, p.rootdr, 'tm_settings.txt')
 
-    # TODO: Change into an object
-    o = {'n_cores': n_cores}
-
-    o = parse_tm_directories(p, o, s)
-    o = refresh_wedgelist(p, o)
-    o = refresh_templates(p, o, s)
-    o = prepare_parallel_tm(p, o, s)
+    o = TMObject(n_cores, p, s)
 
     o.tomo_num = str(p.tomo_num)
 

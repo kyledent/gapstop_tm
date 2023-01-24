@@ -4,7 +4,7 @@ def autocorreclation(vol, mask = 1):
 
     vol = vol * mask
 
-    n_dims = vol.ndim
+    n_dims = vol.shape
 
     if n_dims == 1:
         fft_i = np.fft.fft

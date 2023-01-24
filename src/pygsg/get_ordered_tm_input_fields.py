@@ -1,4 +1,4 @@
-def get_ordered_tm_input_fields(*args):
+def get_ordered_tm_input_fields():
     return {
         'rootdir', 'str',
         'tempdir', 'str',

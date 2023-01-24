@@ -5,10 +5,10 @@ from .prepare_parallel_tm import prepare_parallel_tm
 
 
 class TMObject:
-    def __int__(self, n_cores, p, s):
+    def __init__(self, n_cores, p, s):
         self.n_cores = n_cores
 
-        parse_tm_directories(self, p, s)
-        refresh_wedgelist(self, p)
-        refresh_templates(self, p)
-        prepare_parallel_tm(self, p, s)
+        parse_tm_directories(p, self, s)
+        refresh_wedgelist(p, self)
+        refresh_templates(p, self, s)
+        prepare_parallel_tm(p, self, s)

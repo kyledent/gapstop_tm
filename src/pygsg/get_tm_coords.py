@@ -23,12 +23,11 @@ def get_tm_coords(o, p):
         ends[i] = starts[i][:-1] + np.diff(starts[i]) - 1
         ends[i][-1] += 1
 
-    # TODO: check
     sx, sy, sz = np.mgrid[starts[0][:-1], starts[1][:-1], starts[2][:-1]]
     ex, ey, ez = np.mgrid[ends[0], ends[1], ends[2]]
 
     bs = reduce(lambda prev, value: np.append(prev, value, axis=1), [sx, sy, sz])
-    be = np.copy(bs)
+    be = reduce(lambda prev, value: np.append(prev, value, axis=1), [ex, ey, ez])
     n_tiles = be.ndim
 
     for i in range(3):

@@ -2,8 +2,7 @@ from os.path import exists
 from .read_tm_param import read_tm_param
 
 
-def update_tm_param(s, rootdir, param_name):
-    # TODO: Remove the unused s?
+def update_tm_param(rootdir, param_name):
     if exists(f'{rootdir}/{param_name}'):
         try:
             return read_tm_param(rootdir, param_name)

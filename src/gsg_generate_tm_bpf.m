@@ -17,7 +17,7 @@ else
     lp_sigma = 3;
 end
 
-if gsg_check_param(p,'lp_sigma')
+if gsg_check_param(p,'hp_sigma')
     hp_sigma = p.hp_sigma;
 else
     hp_sigma = 2;

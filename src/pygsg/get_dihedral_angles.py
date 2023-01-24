@@ -6,8 +6,6 @@ def get_dihedral_angles(n_fold):
 
     angles = np.zeros(n_fold * 2, 3)
 
-    # TODO: check: slightly modified
-    # TODO: swap: theta and psi
     for i in range(n_fold):
         angles[2 * i] = [phi[i], 0, 0]
         angles[2 * i + 1] = [phi[i], 180, 0]

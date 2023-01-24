@@ -93,8 +93,3 @@ def stopgap_parallel_tm(p,o,s,f):
         if o.noise_corr:
             n_name = f'{s.tempdire}noise_{p.smap_name}_{p.tomo_num}_{o.procnum}{s.vol_ext}'
             write_vol(s, o, p.rootdir, n_name, v.n_map)
-
-
-
-    # TODO: Implement stopgap_parallel_tm
-    raise NotImplementedError
