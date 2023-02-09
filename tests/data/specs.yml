@@ -1,0 +1,40 @@
+rect1:
+  volume_size:
+  - 40
+  - 30
+  - 30
+  part_size:
+  - 5
+  - 5
+  - 3
+  part_coords:
+  - - 5
+    - 10
+    - 11
+  - - 27
+    - 10
+    - 11
+  part_angles:
+  - 0
+  - 0
+  part_val: 3.0
+  tomo_num: 10
+  dtype: float32
+rectrot:
+  volume_size:
+  - 40
+  - 40
+  - 40
+  part_size:
+  - 19
+  - 19
+  - 19
+  part_coords:
+  - - 20
+    - 20
+    - 20
+  part_angles:
+  - 4
+  part_val: 100.0
+  tomo_num: 10
+  dtype: float32
