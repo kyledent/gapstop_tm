@@ -22,9 +22,9 @@ def connect_matlab():
 
     # start or connect
     sessions = matlab.engine.find_matlab()
-    if not len(a) == 0:
-        print(f"Using shared matlab session {a[0]}")
-        eng = matlab.engine.connect_matlab(a[0])
+    if not len(sessions) == 0:
+        print(f"Using shared matlab session {sessions[0]}")
+        eng = matlab.engine.connect_matlab(sessions[0])
     else:
         mnt = os.getenv('MATLAB_NUM_THREADS')
         if mnt is None:
@@ -38,9 +38,11 @@ def connect_matlab():
     # add path to matlab sources
     sgr = os.getenv('SGROOT')
     if sgr is None:
+        eng.quit() # relase otherwise dangling engine
         msg = 'pygsg with matlab needs path to matlab sources in SGROOT'
         raise RuntimeError(msg)
-    eng.addpath(sgr)
+    sgr_path = pathlib.Path(sgr).resolve()
+    eng.addpath(str(sgr_path))
 
     return eng
 
