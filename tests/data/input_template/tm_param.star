@@ -1,0 +1,27 @@
+
+data_stopgap_tm_parameters
+
+loop_
+_rootdir
+_tomo_name
+_tomo_num
+{tomo_mask}
+_wedgelist_name
+_tmpl_name
+_mask_name
+_symmetry
+_anglist_name
+_smap_name
+_omap_name
+_tmap_name
+_lp_rad
+_lp_sigma
+_hp_rad
+_hp_sigma
+_binning
+_calc_exp
+_calc_ctf
+_apply_laplacian
+_noise_corr
+
+ {rootdir}  {tomo}  {tomo_num}  {tomo_mask_name}  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6  3  1  2  1  1  1  0  1

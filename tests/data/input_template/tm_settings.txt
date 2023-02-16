@@ -1,0 +1,2 @@
+vol_ext=.em
+fourier_crop=false

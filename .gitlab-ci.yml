@@ -15,8 +15,17 @@ workflow:
 tests:
   stage: test
   script:
-    - module load anaconda/3/2021.11
+    - module load gcc/11 anaconda/3/2021.11
+      openmpi/4 mpi4py/3.0.3 h5py-mpi/2.10 matlab/R2022b
     - export LD_LIBRARY_PATH=${ANACONDA_HOME}/lib:${LD_LIBRARY_PATH}
+    - python -m venv --system-site-packages venv
+    - source venv/bin/activate
+    - pip install -U pip
+    - MATLAB=$(which matlab)
+    - MATLABROOT=${MATLAB%%/bin/matlab}
+    - export LD_LIBRARY_PATH=$MATLABROOT/bin/glnxa64:${LD_LIBRARY_PATH}
+    - pip install matlabengine
     - pip install -v .[tests]
-    - pip install --upgrade "jax[cpu]"
+    - pip install -U "jax[cpu]"
+    - export CI_SKIP_MATLAB=1
     - pytest -v tests/
