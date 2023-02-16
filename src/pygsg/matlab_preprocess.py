@@ -16,16 +16,38 @@ def _mton(posf, parent=None, pos=None):
     elif hasattr(posf, "tomemoryview"):
         parent[pos] = np.array(posf.tomemoryview(), copy=False)
 
-def tmp_preprocess(rootdir, param_name, n_cores, random_seed=None, write=False):
-    """Temporarily hook into matlab to run preprocessing.
-
-    Attach to matlab or fail verbosely. Needs matlab's python engine
-    and env-var 'SGROOT' pointing to the matlab sources.
-    """
-    # get parameters, setting, data and filter
+def connect_matlab():
+    """Start or connect to matlab engine."""
     import matlab.engine
-    m = matlab.engine.start_matlab()
-    m.addpath(os.environ["SGROOT"])
+
+    # start or connect
+    sessions = matlab.engine.find_matlab()
+    if not len(a) == 0:
+        print(f"Using shared matlab session {a[0]}")
+        eng = matlab.engine.connect_matlab(a[0])
+    else:
+        mnt = os.getenv('MATLAB_NUM_THREADS')
+        if mnt is None:
+            print("Starting matlab with a single thread")
+            eng = matlab.engine.start_matlab('-singleCompThread')
+        else:
+            print("Starting matlab with {mnt} threads")
+            eng = matlab.engine.start_matlab()
+            eng.maxNumCompThreads(mnt)
+
+    # add path to matlab sources
+    sgr = os.getenv('SGROOT')
+    if sgr is None:
+        msg = 'pygsg with matlab needs path to matlab sources in SGROOT'
+        raise RuntimeError(msg)
+    eng.addpath(sgr)
+
+    return eng
+
+def tmp_preprocess(rootdir, param_name, n_cores, random_seed=None, write=False):
+    """Temporarily hook into matlab to run preprocessing."""
+    # get parameters, setting, data and filter
+    m = connect_matlab()
     args = (rootdir, param_name, n_cores, write)
     if not random_seed is None:
         args += (random_seed,)
