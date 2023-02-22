@@ -99,6 +99,9 @@ def read_params(param_file):
 def read_settings(settings_file):
     """Read settings in case available."""
 
+    if not settings_file.exists():
+        return _settings
+
     # read settings table and transpose to frame with columns as keys
     settings = pd.read_table(settings_file, sep="=", header=None).T
     settings = settings.set_axis(settings.iloc[1].values, axis='columns')
@@ -110,6 +113,16 @@ def read_settings(settings_file):
     #TODO: add some print out (after some verbosity level is introduced)
 
     return _settings | setings.to_dict()
+
+def read_config(rootdir, param_name, settings_name="tm_settings.txt"):
+    """Read config files.
+
+    Read params and settings and return as single dict. params update
+    settings in case.
+    """
+    params    = read_params(rootdir / param_name)
+    settings  = read_settings(rootdir / "tm_settings.txt")
+    return settings | params
 
 def read_wedgelist(wedgelist_file, mode='compact'):
     """Read wedgelist information."""
@@ -137,6 +150,10 @@ def read_wedgelist(wedgelist_file, mode='compact'):
     else:
         raise ValueError("Unsupported aggregation '{mode}' for wedgelist.")
 
+    if not len(wl.pixelsize.unique()) == 0:
+        msg = "wedgelist pixelsize must be unique but is not."
+        raise RuntimeError(msg)
+
     #TODO: add some print out (after some verbosity level is introduced)
 
     #TODO: in the original code 'defocus1', 'defocus2' and 'astig_angle' are
@@ -149,3 +166,7 @@ def read_wedgelist(wedgelist_file, mode='compact'):
         raise RuntimeError(msg)
 
     return wl.agg(_agg).to_dict()
+
+def read_angles(angles_file):
+    """Read angles information."""
+    angles = np.loadtxt(angles_file, delimiter=",", usecols=[0,1,2])

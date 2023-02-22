@@ -1,6 +1,7 @@
 """Setting up stopgap template matching."""
 
-from .config import read_params, read_settings, read_wedgelist
+from .config import read_config, read_wedgelist, read_angles
+from .prepare_volumes import get_volumes
 
 def setup(rootdir, param_name, n_tiles=None, random_seed=None):
     """Setup data structures to run template matching.
@@ -20,8 +21,14 @@ def setup(rootdir, param_name, n_tiles=None, random_seed=None):
     """
 
     # read config files
-    params    = read_params(rootdir / param_name)
-    settings  = read_settings(rootdir / "tm_settings.txt")
-    wedgelist = read_wedgelist(rootdir / s["inputdir"] / p["wedgelist_name"])
+    params    = read_config(rootdir, param_name)
+    wl_name   = rootdir / params["inputdir"] / params["wedgelist_name"]
+    ang_name  = rootdir / params["inputdir"] / params["anglist_name"]
+    wedgelist = read_wedgelist(wl_name)
+    angles    = read_angles(ang_name)
+    # TODO: decide where these go; was part of gsg_refresh_wedgelist (would be
+    # read_wedgelist now) but should move somewhere more transparent
+    #o.pixelsize = o.wedgelist(1).pixelsize.*p.binning;
+    #o.unbinned_pixelsize = o.wedgelist(1).pixelsize;
 
-    # parse_tm_directories intentionally skipped
+    # parse_tm_directories functionality integrated in read_config now
