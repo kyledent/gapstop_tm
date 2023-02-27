@@ -10,6 +10,7 @@ dependencies = [
     "jax",
     "mrcfile",
     "emfile",
+    "starfile",
     "h5py",
 ]
 
