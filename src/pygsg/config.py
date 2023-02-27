@@ -9,7 +9,7 @@ _params_fields = {
     'rootdir':         str,
     'tempdir':         str,
     'tmpl':            str,
-    'tomo_name':       str
+    'tomo_name':       str,
     'tomo_num':        int,
     'tomo_mask_name':  str,
     'wedgelist_name':  str,                  
@@ -54,7 +54,7 @@ def _array(x):
     return x.values
 
 # in addition to the type info this also has aggregation info
-wedgelist_fields = {
+_wedgelist_fields = {
     'tomo_num':      (int, _unique),
     'pixelsize':     (float, _unique),
     'tomo_x':        (int, _unique), 
@@ -82,7 +82,7 @@ def read_params(param_file):
         msg = f"params must be unique but have length {n}"
         raise ValueError(msg)
 
-    if 'tempdir' in p.columns:
+    if 'tempdir' in params.columns:
         msg = f"'tempdir' specified in {params_file}. This parameter " + \
                "conflicts with tm_settings.txt and will be removed in " + \
                "future versions of stopgap. Use 'tempdir' from settings."
@@ -104,7 +104,7 @@ def read_settings(settings_file):
 
     # read settings table and transpose to frame with columns as keys
     settings = pd.read_table(settings_file, sep="=", header=None).T
-    settings = settings.set_axis(settings.iloc[1].values, axis='columns')
+    settings = settings.set_axis(settings.iloc[0].values, axis='columns')
     settings = settings.drop(0)
 
     types  = {c: type(_settings[c]) for c in settings.columns}
@@ -112,7 +112,7 @@ def read_settings(settings_file):
 
     #TODO: add some print out (after some verbosity level is introduced)
 
-    return _settings | setings.to_dict()
+    return _settings | settings.to_dict()
 
 def read_config(rootdir, param_name, settings_name="tm_settings.txt"):
     """Read config files.
@@ -146,11 +146,11 @@ def read_wedgelist(wedgelist_file, mode='compact'):
         raise DeprecationWarning("aggregation mode 'full' might be removed.")
         _agg = _agg_full
     elif mode == 'compact':
-        _agg = agg_compact
+        _agg = _agg_compact
     else:
         raise ValueError("Unsupported aggregation '{mode}' for wedgelist.")
 
-    if not len(wl.pixelsize.unique()) == 0:
+    if not len(wl.pixelsize.unique()) == 1:
         msg = "wedgelist pixelsize must be unique but is not."
         raise RuntimeError(msg)
 
@@ -160,7 +160,7 @@ def read_wedgelist(wedgelist_file, mode='compact'):
     # plugged together to replace 'defocus' but only in 'compact mode. So either
     # mode 'full' or this obscure 'feature' are incompatible with the algorithm;
     # throw an error here for the moment in case
-    if all([c in wl.columns for c in ['defocus1', 'defocus2', 'astig_angle']):
+    if all([c in wl.columns for c in ['defocus1', 'defocus2', 'astig_angle']]):
         msg = "wedgelist contains 'defocus' AND ('defocus1', 'defocus2', " + \
               "'astig_angle'). This case is currently not handled."
         raise RuntimeError(msg)
@@ -169,4 +169,4 @@ def read_wedgelist(wedgelist_file, mode='compact'):
 
 def read_angles(angles_file):
     """Read angles information."""
-    angles = np.loadtxt(angles_file, delimiter=",", usecols=[0,1,2])
+    return np.loadtxt(angles_file, delimiter=",", usecols=[0,1,2])
