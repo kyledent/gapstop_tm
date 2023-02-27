@@ -23,17 +23,17 @@ def connect_matlab():
     # start or connect
     sessions = matlab.engine.find_matlab()
     if not len(sessions) == 0:
-        print(f"Using shared matlab session {sessions[0]}")
+        print(f"Using shared matlab session {sessions[0]}", flush=True)
         eng = matlab.engine.connect_matlab(sessions[0])
     else:
         mnt = os.getenv('MATLAB_NUM_THREADS')
         if mnt is None:
-            print("Starting matlab with a single thread")
+            print("Starting matlab with a single thread", flush=True)
             eng = matlab.engine.start_matlab('-singleCompThread')
         else:
-            print("Starting matlab with {mnt} threads")
+            print(f"Starting matlab with {mnt} threads", flush=True)
             eng = matlab.engine.start_matlab()
-            eng.maxNumCompThreads(mnt)
+            eng.maxNumCompThreads(int(mnt))
 
     # add path to matlab sources
     sgr = os.getenv('SGROOT')
