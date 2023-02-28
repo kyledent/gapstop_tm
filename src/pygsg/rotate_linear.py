@@ -17,7 +17,7 @@ def rotate_linear(vol, eulers, center=()):
         vol = np.astype(np.single)
 
     rvol = np.zeros(dims, 'single')
-    rotate_structure(vol, np.single(eulers))
+    rvol = rotate_structure(vol, np.single(eulers))
 
     if is_double:
         rvol = np.astype(np.double)

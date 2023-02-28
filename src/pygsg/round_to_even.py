@@ -1,4 +1,4 @@
-from math import floor
+from numpy import floor
 
 
 def round_to_even(num):

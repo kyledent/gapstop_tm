@@ -2,7 +2,9 @@ import numpy as np
 
 
 def generate_frequencyarray(image, pixelsize):
-    dimx, dimy, dimz = image.shape
+    dims = image.shape[:3]
+    dimx, dimy, dimz = dims + (1,) * (3 - len(dims))
+    # default dim is 1
 
     x, y, z = np.mgrid[
               -dimx // 2:-dimx // 2 + dimx - 1,
