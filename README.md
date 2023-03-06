@@ -16,9 +16,7 @@ Consider installation with `--user` or using a virtual environment.
 See `sg_tm --help` for a short help message.
 
 Since currently the setup of the 'posf' data structures is done with
-matlab, it is necessary to expose the path to the matlab source files
-via the environment variable 'SGROOT'. Furthermore matlab's python
-engine must be installed.
+matlab, matlab's python engine must be installed.
 
 Run template matching:
 
