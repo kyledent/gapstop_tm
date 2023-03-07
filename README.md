@@ -24,6 +24,11 @@ Run template matching:
 sg_tm -r <rootdir> -p <param_name> [-n <num_tiles>] \
       [--random-seed <random_seed_file>]
 ```
+
+The selection of the `-n` parameter currently is not handled in a robust
+way. It must be an integral multiple of the number the number of MPI ranks
+times the number of allocated GPUs per rank.
+
 ### MPI support
 
 When using multiple ranks with, e.g., slurm, by default all ranks will get
