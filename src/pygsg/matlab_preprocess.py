@@ -20,6 +20,11 @@ def connect_matlab():
     """Start or connect to matlab engine."""
     import matlab.engine
 
+    matlab_root = pathlib.Path(__file__).parent / 'matlab'
+    if not matlab_root.exists():
+        msg = 'pygsg with matlab needs path to matlab sources.'
+        raise RuntimeError(msg)
+
     # start or connect
     sessions = matlab.engine.find_matlab()
     if not len(sessions) == 0:
@@ -36,13 +41,29 @@ def connect_matlab():
             eng.maxNumCompThreads(int(mnt))
 
     # add path to matlab sources
-    sgr = os.getenv('SGROOT')
-    if sgr is None:
+    try:
+        eng.addpath(str(matlab_root.resolve()))
+    except Exception as e:
         eng.quit() # relase otherwise dangling engine
-        msg = 'pygsg with matlab needs path to matlab sources in SGROOT'
+        msg = 'Failed adding matlab sources to path.'
         raise RuntimeError(msg)
-    sgr_path = pathlib.Path(sgr).resolve()
-    eng.addpath(str(sgr_path))
+
+    # compile rotations
+    rot_src = matlab_root / 'tom_rotatec.c'
+    if not rot_src.exists():
+        eng.quit() # relase otherwise dangling engine
+        msg = "Cannot find 'tom_rotatec.c'"
+        raise RuntimeError(msg)
+
+    mexext = "." + eng.mexext()
+    if not rot_src.with_suffix(mexext).exists():
+        try:
+            print("Compiling rotations ...")
+            eng.mex(str(rot_src.resolve()), '-outdir', str(matlab_root.resolve()))
+        except Exception as e:
+            eng.quit() # relase otherwise dangling engine
+            msg  = "Compilation of 'tom_rotate.c' failed. Exiting matlab ..."
+            raise e
 
     return eng
 

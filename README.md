@@ -16,9 +16,7 @@ Consider installation with `--user` or using a virtual environment.
 See `sg_tm --help` for a short help message.
 
 Since currently the setup of the 'posf' data structures is done with
-matlab, it is necessary to expose the path to the matlab source files
-via the environment variable 'SGROOT'. Furthermore matlab's python
-engine must be installed.
+matlab, matlab's python engine must be installed.
 
 Run template matching:
 
@@ -26,6 +24,11 @@ Run template matching:
 sg_tm -r <rootdir> -p <param_name> [-n <num_tiles>] \
       [--random-seed <random_seed_file>]
 ```
+
+The selection of the `-n` parameter currently is not handled in a robust
+way. It must be an integral multiple of the number the number of MPI ranks
+times the number of allocated GPUs per rank.
+
 ### MPI support
 
 When using multiple ranks with, e.g., slurm, by default all ranks will get

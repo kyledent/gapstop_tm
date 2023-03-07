@@ -19,3 +19,6 @@ tests = ["pytest>=7.1"]
 
 [project.scripts]
 sg_tm = "pygsg.cli:sg_tm"
+
+[tool.setuptools.packages.find]
+where = ["src"]
