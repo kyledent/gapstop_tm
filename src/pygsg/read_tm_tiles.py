@@ -5,7 +5,7 @@ import mrcfile
 
 # warn since this feature is in contrast to how mrcfile treats data
 msg = "Due to compatibility with gsg_read_tm_tiles, read_tm_tiles also " + \
-      "transposes the extracted tile! This might change in the future."
+      "transposes the extracted tile! This will change in the future."
 
 def read_tm_tiles(p, o, ftype):
     """Read tile or mask as given by 'ftype'.

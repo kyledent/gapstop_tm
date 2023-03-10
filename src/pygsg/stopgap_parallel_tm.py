@@ -276,22 +276,23 @@ def stopgap_parallel_tm(p, o, s, f, tile_nums):
     tiles = []
     for t in tile_nums:
       o["procnum"] = t # TODO: legacy nameing 'procnum' should go away
-      tiles.append(read_tm_tiles(p, o, "tomo"))
+      tiles.append(read_tm_tiles(p, o, "tomo").T)
     tiles = np.stack(tiles)
 
     # prepare data
+    # TODO: fix transposition issue once matlab setup is gone
     angles          = np.array(o["ang"][0].T)
-    tmpl            = np.array(o["tmpl"][0])
-    mask            = np.array(o["mask"][0])
-    tilesize        = np.array(o["tilesize"][0]).astype(int)
-    tile_filt       = np.array(f["tile_filt"])
-    tmpl_filt       = np.array(f["tmpl_filt"])
+    tmpl            = np.array(o["tmpl"][0].T)
+    mask            = np.array(o["mask"][0].T)
+    tilesize        = np.array(o["tilesize"][0][[2,1,0]]).astype(int)
+    tile_filt       = np.array(f["tile_filt"].T)
+    tmpl_filt       = np.array(f["tmpl_filt"].T)
     scoring_fcn     = s["scoring_fcn"]
     noise_corr      = o["noise_corr"]
     apply_laplacian = p["apply_laplacian"]
     padsize         = _get_padsize(tmpl, tilesize)
     if noise_corr:
-        pr_tmpl = np.stack([np.array(pr) for pr in o["pr_tmpl"][0]])
+        pr_tmpl = np.stack([np.array(pr.T) for pr in o["pr_tmpl"][0]])
     else:
         pr_tmpl = None
 

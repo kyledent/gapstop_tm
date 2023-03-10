@@ -7,30 +7,12 @@ import numpy as np
 import yaml
 import emfile
 import mrcfile
-from scipy.spatial.transform import Rotation
-from scipy.ndimage import affine_transform
 
 from pygsg.rotation import rotate_volume
 
 import pytest
 
 rng = np.random.default_rng()
-
-def _rotate(vol, euler, order=1):
-    
-    # create translation to the center of the box
-    T      = np.eye(4)
-    center = np.asarray(vol.shape) // 2
-    T[:3, -1] = center
-
-    # create rotation
-    R = np.eye(4)
-    rot = Rotation.from_euler('zxz', euler, degrees=True)
-    R[:3,:3]=rot.as_matrix().T
-   
-    # assemble composite transformation 
-    trafo = T @ R @ np.linalg.inv(T)
-    return affine_transform(vol, matrix=trafo, order=order)
 
 def _spherical_mask(mask_size, radius, ndim = 3):
     if not mask_size % 2:
@@ -49,9 +31,9 @@ def _gen_tomo_tmpl_masks(wdir, specs, name):
     dtype       = specs["dtype"]
     tomo_num    = specs["tomo_num"]
 
-    # load angles; swap psi/theta to conform with scipy.transform.Rotation
+    # load angles; TODO: currently in stopgap's phi-psi-theta order
     angles_file = wdir / "inputs" / "anglist.csv"
-    angles = np.loadtxt(angles_file, delimiter=",", usecols=[0,2,1])
+    angles = np.loadtxt(angles_file, delimiter=",", usecols=[0,1,2])
 
     if any(i % 2 == 0 for i in part_size):
         msg  = "For simplicity, only uneven particle sizes are valid."
@@ -78,7 +60,7 @@ def _gen_tomo_tmpl_masks(wdir, specs, name):
             slice(coord[1]-lr,coord[1]+lr+1),
             slice(coord[2]-lr,coord[2]+lr+1),
         )
-        volume[ind]    = _rotate(tmpl, angles[euler])
+        volume[ind]    = rotate_volume(tmpl, angles[euler])
         tomo_mask[ind] = 1.0
 
     # add random noise
@@ -130,7 +112,7 @@ TestParam = namedtuple("TestParam", ["name", "with_mask"])
     params=[
         TestParam("rect1", False),
         TestParam("rect1", True),
-#        TestParam("rectrot", False),
+        TestParam("rectrot", False),
     ],
 )
 def test_data(request, tmp_path):

@@ -98,4 +98,4 @@ def test_matlab(test_data, matlab_src):
 
 
     assert np.all(np.abs(ref_coords - max_coords) <= 1)
-    assert np.all(np.abs(ref_angles - max_angles) == 1)
+    assert np.all(max_angles - ref_angles == 1)

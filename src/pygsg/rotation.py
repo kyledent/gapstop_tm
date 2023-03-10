@@ -1,8 +1,16 @@
 import jax.numpy as np
-from jax.scipy.interpolate import RegularGridInterpolator
+from jax.scipy.ndimage import map_coordinates
 
 def rot3(image, euler, center):
-    """Rotate image around 'center' by angles 'euler'."""
+    """Rotate image around 'center' by (zxz-extrinsic) euler-angles 'euler'.
+
+    For the rotations, this function assumes the coordinate system to be
+    mapped to the shape of 'image' as 'image.shape <-> (z,y,x). This is
+    consistent with the mrc standard's default specification and also
+    how mrcfile understands arrays.
+    """
+
+    #TODO: check for proper center.shape here.
 
     # some angle transformations
     euler = euler * np.pi / 180
@@ -13,7 +21,7 @@ def rot3(image, euler, center):
     phi = 0; psi = 1; theta = 2
     rm = np.array([
         [
-          cos[psi]*cos[phi] - cos[theta]*sin[psi]*sin[phi],
+         cos[psi]*cos[phi] - cos[theta]*sin[psi]*sin[phi],
          -cos[psi]*sin[phi] - cos[theta]*sin[psi]*cos[phi],
           sin[theta]*sin[psi]
         ],
@@ -29,18 +37,16 @@ def rot3(image, euler, center):
         ]
     ])
 
-    # grid
-    x = np.arange(0, image.shape[0]) - center[0]
-    y = np.arange(0, image.shape[1]) - center[1]
-    z = np.arange(0, image.shape[2]) - center[2]
-    xx, yy, zz = np.meshgrid(x,y,z, indexing='ij')
+    # grid coordinates (with standard mrc coordinates definition)
+    z,y,x = np.mgrid[0:image.shape[0],0:image.shape[1],0:image.shape[2]]
+    grid  = np.array([x.ravel(), y.ravel(), z.ravel()])
+  
+    # apply the reverse rotation, so we can do the proper push-forward action
+    # on the volume by interpolation below
+    rgrid = np.dot(rm.T, grid-center[(2,1,0),np.newaxis])
+    rgrid = rgrid[(2,1,0),:] + center[:,np.newaxis]
 
-    # rotate grid (TODO: maybe einsum works faster with jit?)
-    rgrid = np.dot(rm.T, np.array([xx.ravel(), yy.ravel(), zz.ravel()]))
-
-    # interpolate image
-    interp = RegularGridInterpolator((x,y,z), image, bounds_error=False, fill_value=0)
-    rimage = interp(rgrid.T)
+    rimage = map_coordinates(image, rgrid, order=1)
 
     return rimage.reshape(image.shape)
 

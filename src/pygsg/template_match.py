@@ -38,8 +38,8 @@ def _write_maps_cryo_format(p, o, s):
             else:
                 raise ValueError("Unsupported file extension: {}".format(ext))
 
-        scores = np.transpose(output["scores"])
-        angles = np.transpose(output["angles"])
+        scores = output["scores"][:]
+        angles = output["angles"][:]
 
         mask_name = p.get("tomo_mask_name")
         if not mask_name is None and not mask_name == "none":
@@ -56,8 +56,8 @@ def _write_maps_cryo_format(p, o, s):
             n_name = outdir.joinpath(fname.format("noise_" + p["smap_name"]))
             r_name = outdir.joinpath(fname.format("raw_" + p["smap_name"]))
 
-            noise = np.transpose(output["noise"])
-            raw   = np.transpose(output["scores_raw"])
+            noise = output["noise"][:]
+            raw   = output["scores_raw"][:]
 
             _write_vol(noise, n_name)
             _write_vol(raw, r_name)
@@ -129,7 +129,7 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
     p, o, s, f = data.values() #TODO: require python >= 3.7?
 
     # initialize output
-    shape   = tuple(o["tomo_size"][0].astype('int'))
+    shape   = tuple(o["tomo_size"][0][[2,1,0]].astype('int'))
     tmpfile = pathlib.Path(p["rootdir"], o["tempdir"]).joinpath('maps.h5')
     with h5py.File(tmpfile, 'w', driver='mpio', comm=comm) as output:
         score_out = output.create_dataset(
@@ -167,11 +167,11 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
             for i,t in enumerate(batch):
                 # TODO: these are indices coming from matlab (see also comment
                 # in read_tm_tiles); adjust once prepocessing comes from python
-                cs   = o["c"]["cs"][t].astype("int") - 1
-                ce   = o["c"]["ce"][t].astype("int")
+                cs   = o["c"]["cs"][t].astype("int")[[2,1,0]] - 1
+                ce   = o["c"]["ce"][t].astype("int")[[2,1,0]]
                 cidx = tuple([slice(cs[j], ce[j]) for j in range(3)])
-                bs   = o["c"]["bs"][t].astype("int") - 1
-                be   = o["c"]["be"][t].astype("int")
+                bs   = o["c"]["bs"][t].astype("int")[[2,1,0]] - 1
+                be   = o["c"]["be"][t].astype("int")[[2,1,0]]
                 bidx = tuple([slice(bs[j], be[j]) for j in range(3)])
 
                 score_out[bidx]     = scores[i][cidx]
