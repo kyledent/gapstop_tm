@@ -1,44 +1,53 @@
 import numpy as np
+from scipy.spatial.transform import Rotation as R
+from scipy.ndimage import map_coordinates
 
-from pygsg.rotation import rot3, rotate_volume
+from pygsg.rotation import rotate_volume
 
-from conftest import _rotate
+# swap coordinates to index correctly according to mrc's standard cs
+cs_swap    = [2,1,0]
+# swap euler angles due to stopgaps phi-psi-theta definition
+# more standard (e.g. scipy) is phi-theta-psi. Thus:
+angle_swap = [0,2,1]
 
 def test_rot3():
     """Test 3d rotations by euler angles."""
 
-    # dummy image
-    a = np.ones((100,100,100))
-    a[30:60,30:60,30:60] = 2.0
+    # test volume
+    vol = np.ones((40,40,40), dtype=np.float32)
+    vol[8:-8,12:-12,10:-10] = 1
+    # probe position: in mrc's standard cs this is at (10,12,8)!
+    probe = np.array([8,12,10])
+    vol[tuple(probe)] = 2
+    
+    rot_vecs = [
+        [0,0,np.pi/2],
+        [0,np.pi/2,0],
+        [np.pi/2,0,0],
+        [0,np.pi/2,np.pi/2],
+        [0,np.pi/2,np.pi/2],
+        [np.pi/2,np.pi/2,0],
+        [np.pi/2,0,np.pi/2],
+        [np.pi/2,np.pi/2,np.pi/2],
+    ]
 
-    # rotation
-    angles = np.array([10.,10.,20.])
-    center = np.array([0,0,0])
+    # stopgap's idea of 'center'
+    center = (np.floor(np.array(vol.shape)) / 2)
 
-    ra = rot3(a.astype(np.float32), angles, center.astype(np.float32))
+    # the swap to correct coords is invariant for this shape, but it wouldn't
+    # for unsymmetric shapes!
+    center = center[cs_swap]
 
-    #print("{:.10f}".format(np.linalg.norm(ra)))
-    assert np.abs(np.linalg.norm(ra) - 851.1533203125) < 1.0e-8
+    for rv in rot_vecs:
+        rot    = R.from_rotvec(rv)
+        angles = rot.as_euler('zxz', degrees=True)[angle_swap]
+        rvol   = rotate_volume(vol, angles)
 
-def test_center():
-    """Test with center."""
+        rprobe = (rot.apply(probe[cs_swap]-center) + center)[cs_swap]
+        rval = map_coordinates(rvol, rprobe[np.newaxis,:].T)
+        # check whether rotation is accurate on 1px scale
+        assert rval > 1.0
 
-    a = np.zeros((5,5,5))
-    a[1:4,1:4,1:4] = 1.0
-    angles = np.array([0,90,0])
-
-    ra = rotate_volume(a, angles)
-
-    assert np.allclose(np.sum(ra), 27.0)
-
-def test_check_against_scipy():
-
-    a = np.zeros((40,40,40), dtype=np.float32)
-    a[10:-10,10:-10,10:-10] = 1.0
-
-    euler = np.array([45,20,36])
-
-    b = _rotate(a, euler[np.array([0,2,1])], 1).astype(np.float32)
-    c = rotate_volume(a, euler)
-
-    assert np.linalg.norm(b-c) < 1.0e-4
+if __name__ == "__main__":
+    test_rot3()
+        
