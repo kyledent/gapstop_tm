@@ -63,33 +63,15 @@ def _write_maps_cryo_format(p, o, s):
             _write_vol(raw, r_name)
 
 def _parallel_prepare_tiles(rank, comm, n_tiles=None):
-    """Prepare tiles in batches and distribute to ranks."""
-
+    """Distribute tiles in batches and return iterator over local batches."""
     n_ranks    = comm.Get_size()
     batch_size = jax.device_count()
     n_tiles    = n_ranks * batch_size if n_tiles is None else n_tiles
-    n_batches  = np.ceil(n_tiles / batch_size).astype('int')
-
-    if n_batches < n_ranks:
-        msg  = f"Not enough tiles to be distributed to {n_ranks} ranks."
-        msg += "\nReduce number of ranks, increase number of tiles"
-        msg += "\nor consider auto-determination of the number of tiles"
-        msg += "\nby not specifying '--ntiles'."
-        raise RuntimeError(msg)
-
-    # modifications for the last batch
-    last_size_mod    = n_batches * batch_size - n_tiles
-    last_batch_start = (n_batches - 1 ) * batch_size
-
-    # get start index for this rank
-    start = np.ceil(n_batches / n_ranks).astype('int') * rank
-
+    batches    = np.array_split(np.arange(n_tiles), np.ceil(n_tiles/batch_size))
+    my_batches = np.array_split(np.arange(len(batches)), n_ranks)[rank]
     def _iterbatches():
-        for i in range(start, n_tiles, batch_size):
-            bs = batch_size
-            if i == last_batch_start:
-                bs -= last_size_mod
-            yield np.arange(i, i + bs)
+        for batch_idx in my_batches:
+            yield batches[batch_idx]
 
     return n_tiles, _iterbatches()
 
