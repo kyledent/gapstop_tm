@@ -10,6 +10,4 @@ def read_tm_tiles(p, o, file):
     if file == 'tomo':
         fid = open(p.tomo_name, 'r', )
 
-
-    # TODO: implement read_tm_tiles
     raise NotImplementedError

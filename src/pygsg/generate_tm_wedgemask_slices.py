@@ -7,23 +7,23 @@ def generate_tm_wedgemask_slices(o, f):
     tilt_angle = o.wedgelist[f.wedge_idx].tilt_angle
     n_tilts = tilt_angle.size
 
-    max_tile = max(o.tilesize[[1, 3]])
-    max_tile_cen = np.floor(max_tile / 2) + 1
+    max_tile = max(o.tilesize[[0, 2]])
+    max_tile_cen = int(np.floor(max_tile / 2) + 1)
 
     img = np.zeros((max_tile, max_tile), 'single')
     img[:, max_tile_cen] = 1
 
-    bpf_idx = o.tmpl_bpf.flaten() > 0
+    bpf_idx = o.tmpl_bpf.flatten() > 0
 
     f.slice_idx = np.zeros((n_tilts, 1))
 
     f.slice_weight = np.zeros((o.tmpl_size, o.tmpl_size, o.tmpl_size), 'single')
     weight = np.zeros((o.tmpl_size ** 3, 1), 'single')
 
-    tile_bin_slice = np.zeros(o.tilesize[[1, 3]], 'single')
+    tile_bin_slice = np.zeros(o.tilesize[[0, 2]], 'single')
 
     for i in range(n_tilts):
-        r_img = rotate_structure(img, rotation_angles=(tilt_angle, 0, 0))
+        r_img = rotate_structure(np.insert(img, obj=max_tile, values=0, axis=1).T, rotation_angles=(tilt_angle, 0, 0))
 
         crop_r_img = np.single(crop_image(r_img, (o.tmpl_size, o.tmpl_size)) > np.exp(-2))
         slice_vol = np.fft.ifftshift(np.transpose(np.tile(crop_r_img, (1, 1, o.tmpl_size)), [0,2,1]))
