@@ -13,6 +13,7 @@ dependencies = [
     "starfile",
     "h5py",
     "mpi4py>=3.1",
+    "sympy",
 ]
 
 [project.optional-dependencies]
