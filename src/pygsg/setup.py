@@ -1,7 +1,7 @@
 """Setting up stopgap template matching."""
 
 from .config import read_config, read_wedgelist, read_angles
-from .prepare_volumes import get_volumes
+from .setup_template import get_template_and_mask
 
 def setup(rootdir, param_name, n_tiles=None, random_seed=None):
     """Setup data structures to run template matching.
@@ -22,6 +22,7 @@ def setup(rootdir, param_name, n_tiles=None, random_seed=None):
 
     # read config files
     params    = read_config(rootdir, param_name)
+    rootdir   = params["rootdir"]
     wl_name   = rootdir / params["inputdir"] / params["wedgelist_name"]
     ang_name  = rootdir / params["inputdir"] / params["anglist_name"]
     wedgelist = read_wedgelist(wl_name)
@@ -32,3 +33,5 @@ def setup(rootdir, param_name, n_tiles=None, random_seed=None):
     #o.unbinned_pixelsize = o.wedgelist(1).pixelsize;
 
     # parse_tm_directories functionality integrated in read_config now
+
+    tmpl, mask = get_template_mask(conf)

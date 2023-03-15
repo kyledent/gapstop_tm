@@ -15,6 +15,7 @@ import emfile
 
 from .stopgap_parallel_tm import stopgap_parallel_tm
 from .matlab_preprocess import tmp_preprocess
+from .util import write_volume
 
 def _write_maps_cryo_format(p, o, s):
     """Transform output to em or mrc format."""
@@ -30,14 +31,6 @@ def _write_maps_cryo_format(p, o, s):
         s_name = outdir.joinpath(fname.format(p["smap_name"]))
         o_name = outdir.joinpath(fname.format(p["omap_name"]))
 
-        def _write_vol(vol, name):
-            if ext == ".em":
-                emfile.write(name, vol, overwrite=True)
-            elif ext == ".mrc":
-                mrcfile.write(name, vol, voxes_size=1, overwrite=True)
-            else:
-                raise ValueError("Unsupported file extension: {}".format(ext))
-
         scores = output["scores"][:]
         angles = output["angles"][:]
 
@@ -49,8 +42,8 @@ def _write_maps_cryo_format(p, o, s):
             angles *= mask.astype(np.int32)
             angles -= 1
 
-        _write_vol(scores, s_name)
-        _write_vol(angles, o_name)
+        write_volume(s_name, scores)
+        write_volume(o_name, angles)
 
         if s["write_raw"] and p["noise_corr"]:
             n_name = outdir.joinpath(fname.format("noise_" + p["smap_name"]))
@@ -59,8 +52,8 @@ def _write_maps_cryo_format(p, o, s):
             noise = output["noise"][:]
             raw   = output["scores_raw"][:]
 
-            _write_vol(noise, n_name)
-            _write_vol(raw, r_name)
+            write_volume(n_name, noise)
+            write_volume(r_name, raw)
 
 def _parallel_prepare_tiles(rank, comm, n_tiles=None):
     """Distribute tiles in batches and return iterator over local batches."""
