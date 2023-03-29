@@ -9,6 +9,7 @@ import pickle
 import numpy as np
 import jax
 from mpi4py import MPI
+from mpi4py.util import pkl5
 import h5py
 import mrcfile
 import emfile
@@ -88,7 +89,7 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
     """
 
     # parallel setup
-    comm = MPI.COMM_WORLD
+    comm = pkl5.Intracomm(MPI.COMM_WORLD)
     rank = comm.Get_rank()
     size = comm.Get_size()
     n_tiles, batch_iter = _parallel_prepare_tiles(rank, comm, n_tiles)
