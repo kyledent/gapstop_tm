@@ -16,7 +16,7 @@ tests:
   stage: test
   script:
     - module load gcc/11 anaconda/3/2021.11
-      openmpi/4 mpi4py/3.0.3 h5py-mpi/2.10 matlab/R2022bU3
+      openmpi/4 h5py-mpi/2.10 matlab/R2022bU3
     - export LD_LIBRARY_PATH=${ANACONDA_HOME}/lib:${LD_LIBRARY_PATH}
     - python -m venv --system-site-packages venv
     - source venv/bin/activate
