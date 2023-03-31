@@ -2,6 +2,7 @@
 
 from .config import read_config, read_wedgelist, read_angles
 from .setup_template import get_template_and_mask
+from .dd import compute_tiles
 
 def setup(rootdir, param_name, n_tiles=None, random_seed=None):
     """Setup data structures to run template matching.
@@ -35,3 +36,7 @@ def setup(rootdir, param_name, n_tiles=None, random_seed=None):
     # parse_tm_directories functionality integrated in read_config now
 
     tmpl, mask = get_template_mask(conf)
+    # TODO: decide what to do with o.tmpl_size (is tmp.shape[3]; was part of
+    # gsg_refresh_templates; get_template_mask now)
+
+    c, tilesize = compute_tiles(params, n_tiles, tmpl)

@@ -1,0 +1,240 @@
+"""Provides tiling of the tomogram."""
+import warnings
+
+import numpy as np
+import mrcfile
+from sympy import factorint
+
+from .util import read_volume
+
+coord_swap = [2,1,0]
+
+def _bounds_from_mask(mask):
+    """Compute start/stop/width indices of cube defined by the mask."""
+    idx = np.argwhere(mask > 0)
+    if len(idx) == 0:
+        msg = "Detected invalid mask during tiling: No masked region found. " \
+              "Using full tomogram for tiling."
+        warnings.warn(msg, categroy=RuntimeWarning)
+        return np.vstack([(0,0,0), mask.shape, mask.shape])
+    # stop-boundary is exclusive in python -> +1
+    start, stop = np.min(idx, 0), np.max(idx, 0) + 1
+    return np.vstack([start, stop, stop-start])
+
+def _round_to_even(num):
+    """round integers down to even."""
+    return (num + num % 2).astype("int")
+
+def _tilegrid(shape, n):
+    """Get tilesize for tiling shape into n even tiles."""
+
+    shape = np.array(shape)
+
+    # sorted 3D tile-grid dimensions
+    f = factorint(n, multiple=True)
+    if len(f) % 3:
+        f.extend([1] * ((3 - len(f) % 3) % 3))
+    grid = np.sort(np.prod(np.reshape(f, (-1,3)), 0))
+
+    # associate grid to shape 
+    idx = np.argsort(shape)
+    grid = grid[np.argsort(idx)]
+
+    return grid
+
+def _tilecoords_legacy(bounds, grid, padsize, limits):
+    """Compute tile coordinates for an array with shape 'shape'.
+
+    This routine computes several sets of indices used to do various 
+    extractions/insertions of the tile-data from/into the tomogram
+    or from/into data that lives on arrays that are padded wrt the
+    plain non-overlapping tiles that are defined by the grid. In detail,
+    these are indices of:
+    * box (bs/be):        non-overlapping tiles within the tomogram
+    * extraction (es/ee): padded tiles within the tomogram
+    * tiles (ts/te):      padded data in tile-local coordinates
+                          (at boundary tiles there is less data to insert!)
+    * crop (cs/ce):       the box within a padded tile
+    """
+
+    # replay stopgap's inversion flaw to compute stopgap's tilesize
+    idx       = np.argsort(bounds[2])
+    grid      = np.sort(grid)
+    patchsize = _round_to_even(np.ceil(bounds[2,idx] / grid - 1))
+    grid      = grid[idx[idx]]
+    patchsize = patchsize[idx[idx]]
+    tilesize  = patchsize + padsize
+
+    n_tiles = np.prod(grid)
+
+    # to match this ceil/linspace combo with the original implementation,
+    # work in matlab index space, ie. start index + 1, stop index identical
+    # since exclusive in python
+    starts = [
+        np.ceil(np.linspace(a,b,k)) for a,b,k in zip(bounds[0]+1, bounds[1], grid+1)
+    ]
+    diff = [np.diff(si) for si in starts]
+    ends = [s[:-1] + d - 1 for s,d in zip(starts,diff)] 
+    for e in ends:
+        e[-1] += 1
+
+    starts = np.stack(np.meshgrid(
+        starts[0][:-1],
+        starts[1][:-1],
+        starts[2][:-1],
+        indexing='ij',
+    ))
+
+    ends = np.stack(np.meshgrid(*ends, indexing='ij'))
+
+    # box (non-overlapping)
+    bs = starts.reshape(3, n_tiles).T
+    be = ends.reshape(3,n_tiles).T
+
+    # extraction
+    es = bs - np.floor(padsize/2)
+    ee = es + tilesize - 1
+    
+    # tile-local insertion
+    ts = np.ones((n_tiles,3), dtype=bs.dtype)
+    te = np.tile(tilesize, (n_tiles,1))
+   
+    # crop extraction and pasting ...
+    # ... start
+    ds         = 1 - es
+    ds_idx     = ds > 0
+    ts[ds_idx] = ts[ds_idx] + ds[ds_idx]
+    es[ds_idx]  = 1
+    # ... stop
+    de         = limits - ee
+    de_idx     = de < 0
+    ee[de_idx] = (de + ee)[de_idx]
+    te[de_idx] = te[de_idx] + de[de_idx]
+
+    # crop box
+    cs = np.tile(np.floor(padsize/2) + 1, (n_tiles,1))
+    ce = cs + (be - bs)
+
+    return {
+        "bs": bs-1, #matlab -> pyhon
+        "be": be,
+        "es": es-1, #m->p
+        "ee": ee,
+        "ts": ts-1, #m->p
+        "te": te,
+        "cs": cs-1, #m->p
+        "ce": ce,
+    }, tilesize
+    
+def _tilecoords(bounds, grid, padsize):
+    """Compute tile coordinates for an array with shape 'shape'.
+
+    This routine computes several sets of indices used to do various 
+    extractions/insertions of the tile-data from/into the tomogram
+    or from/into data that lives on arrays that are padded wrt the
+    plain non-overlapping tiles that are defined by the grid. In detail,
+    these are indices of:
+    * box (bs/be):        non-overlapping tiles within the tomogram
+    * extraction (es/ee): padded tiles within the tomogram
+    * tiles (ts/te):      padded data in tile-local coordinates
+                          (at boundary tiles there is less data to insert!)
+    * crop (cs/ce):       the box within a padded tile
+    """
+
+    patchsize = np.ceil((bounds[1]-bounds[0]) / grid).astype('int')
+    tilesize  = patchsize + padsize
+    pad_half  = np.floor(padsize/2).astype('int')
+    n_tiles   = np.prod(grid)
+
+    # grid of non-overlapping tile start indices
+    # (the data for the last tile in each dimension might be smaller due to the
+    #  ceiling but this is accounted for by inserting/extracting into/from
+    #  the tile)
+    starts = [
+        np.ceil(np.linspace(a,b,k)) for a,b,k in zip(bounds[0], bounds[1], grid+1)
+    ]
+    starts = np.stack(np.meshgrid(
+        starts[0][:-1],
+        starts[1][:-1],
+        starts[2][:-1],
+        indexing='ij',
+    )).astype('int')
+
+    # box (non-overlapping)
+    bs = starts.reshape(3, n_tiles).T
+    be = np.clip(bs + patchsize, None, bounds[1])
+
+    # extraction
+    es = bs - pad_half
+    ee = es + tilesize
+    
+    # tile-local insertion
+    ts = np.zeros((n_tiles,3), dtype=bs.dtype)
+    te = np.tile(tilesize, (n_tiles,1))
+   
+    # crop bounds fo extraction and pasting ...
+    # ... start
+    ds_idx      = np.nonzero(es < 0)
+    ts[ds_idx] -= es[ds_idx]
+    es[ds_idx]  = 0
+    # ... stop
+    de          = bounds[1] - ee
+    de_idx      = np.nonzero(de < 0)
+    ee[de_idx]  = np.tile(bounds[1], (n_tiles,1))[de_idx]
+    te[de_idx] += de[de_idx]
+
+    # crop box
+    cs = np.tile(pad_half, (n_tiles,1))
+    ce = cs + (be - bs)
+
+    return {
+        "bs": bs,
+        "be": be,
+        "es": es,
+        "ee": ee,
+        "ts": ts,
+        "te": te,
+        "cs": cs,
+        "ce": ce,
+    }, tilesize
+    
+def compute_tiles(conf, ntiles, tmpl, legacy_compat=False):
+    """Generate indices to extract tiles from tomogram."""
+
+    tomo_name      = conf["tomo_name"]
+    tomo_mask_name = conf.get("tomo_mask_name")
+
+    # get bounds for tiling from tomogram
+    with mrcfile.open(tomo_name, header_only=True) as mrc:
+        tomo_size = mrc.header[["nz", "ny", "nx"]].tolist()
+        bounds    = np.array([[0,0,0], tomo_size, tomo_size])
+
+    # overwrite bounds from masked region in case
+    if not tomo_mask_name is None:
+      mask   = read_volume(tomo_mask_name)
+      bounds = _bounds_from_mask(mask)
+      if legacy_compat:
+          bounds[2] = _round_to_even(bounds[2])
+
+    scf = conf["scoring_fcn"]
+    if scf == "flcf":
+        padsize = np.array(tmpl.shape)
+    elif scf == "scf":
+        padsize = np.array(tmpl.shape) * 2
+    else:
+        raise ValueError("Invalid scoring function.")
+
+    # TODO: remove once matlab is gone
+    if legacy_compat:
+        bounds    = bounds[:,coord_swap]
+        padsize   = padsize[coord_swap]
+        tomo_size = np.array(tomo_size)[coord_swap]
+
+    grid = _tilegrid(bounds[2], ntiles)
+    if legacy_compat:
+        tile_idx, tilesize = _tilecoords_legacy(bounds, grid, padsize, tomo_size)
+    else:
+        tile_idx, tilesize = _tilecoords(bounds, grid, padsize)
+
+    return tile_idx, tilesize
+    

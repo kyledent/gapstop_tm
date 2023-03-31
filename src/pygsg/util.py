@@ -26,7 +26,7 @@ def write_volume(fname, vol):
     ext = fname.suffix
     if ext == ".em":
         emfile.write(fname, vol, overwrite=True)
-    elif ext == ".mrc":
+    elif ext in [".mrc", ".rec"]:
         mrcfile.write(fname, vol, voxel_size=1, overwrite=True)
     else:
         raise ValueError("Uknown file format: {}".format(ext))

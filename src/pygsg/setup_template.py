@@ -29,7 +29,7 @@ def _symmetrize_volume(
 
     # TODO: decide and clean-up
     msg1 = "kwarg['binary'] is ignored in consistency with matlab source."
-    msg2 = "kwarg['reweight'] changes implementation details but seems to"\
+    msg2 = "kwarg['reweight'] changes implementation details but seems to "\
            "have the same effect?"
     warnings.warn(msg1, category=RuntimeWarning)
     warnings.warn(msg2, category=RuntimeWarning)
