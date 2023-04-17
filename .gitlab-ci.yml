@@ -24,7 +24,7 @@ tests:
     - MATLAB=$(which matlab)
     - MATLABROOT=${MATLAB%%/bin/matlab}
     - export LD_LIBRARY_PATH=$MATLABROOT/bin/glnxa64:${LD_LIBRARY_PATH}
-    - pip install matlabengine
+    - pip install matlabengine==9.13.7
     - pip install -v .[tests]
     - pip install -U "jax[cpu]"
     - export CI_SKIP_MATLAB=1
