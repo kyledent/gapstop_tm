@@ -88,8 +88,9 @@ def _tilecoords_legacy(bounds, grid, padsize, limits):
     ends = np.stack(np.meshgrid(*ends, indexing='ij'))
 
     # box (non-overlapping)
-    bs = starts.reshape(3, n_tiles).T
-    be = ends.reshape(3,n_tiles).T
+    # transpose to get consistent with matlab
+    bs = starts.reshape(3, n_tiles, order='F').T
+    be = ends.reshape(3,n_tiles, order='F').T
 
     # extraction
     es = bs - np.floor(padsize/2)
