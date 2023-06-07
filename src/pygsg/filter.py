@@ -78,7 +78,7 @@ def _generate_bpf_legacy(shapes, lpr, hpr, lps=None, hps=None):
         filters.append(np.fft.ifftshift(bpf))
     return filters
 
-def _generate_bpf(shape, bands, scale, numtaps=10):
+def _generate_bpf(shapes, bands, scale, numtaps=10):
     """Generate bandpass filter in nD by radial interpolation."""
 
     warnings.warn("_generate_bpf is untested")
@@ -86,12 +86,12 @@ def _generate_bpf(shape, bands, scale, numtaps=10):
     if not isinstance(shapes, list):
         shapes = [shapes]
 
-    w, h  = _bandpass_1d(taps, bands, scale, 1.0)
+    w, h  = _bandpass_1d(numtaps, bands, scale, 2.0)
 
     filters = []
     for shp in shapes:
-        freqs = _frequencyarray(shape, 1.0).ravel()
-        bpf   = interpolate.pchip_interpolate(w, h, freqs).reshape(shape)
+        freqs = _frequencyarray(shp, 0.5)
+        bpf   = interpolate.pchip_interpolate(w, h, freqs)
         bpf[freqs > 1] = 0.
         # TODO: to have _frequencyarray consistent with gsg_frequencyarray
         # there is the ffthsift in _frequencyarray. But this is actually not
