@@ -100,3 +100,11 @@ def _generate_bpf(shapes, bands, scale, numtaps=10):
         filters.append(np.fft.ifftshift(bpf))
 
     return filters
+
+def generate_bpf(shapes, params):
+    """Interface to generate bandpass filter."""
+    lpr = params["lp_rad"]
+    hpr = params["hp_rad"]
+    lps = params.get("lp_sigma")
+    hps = params.get("hp_sigma")
+    return _generate_bpf_legacy(shapes, lpr, hpr, lps, hps)
