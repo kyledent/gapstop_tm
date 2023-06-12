@@ -1,6 +1,6 @@
 import numpy as np
 
-from pygsg.filter import generate_bpf
+from pygsg.filter.bandpass import generate_bpf
 
 
 def test_bpf():

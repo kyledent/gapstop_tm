@@ -173,7 +173,7 @@ def _tilecoords(bounds, grid, padsize):
     ts = np.zeros((n_tiles,3), dtype=bs.dtype)
     te = np.tile(tilesize, (n_tiles,1))
    
-    # crop bounds fo extraction and pasting ...
+    # crop bounds for extraction and pasting ...
     # ... start
     ds_idx      = np.nonzero(es < 0)
     ts[ds_idx] -= es[ds_idx]
