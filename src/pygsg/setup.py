@@ -4,6 +4,7 @@ from .config import read_config, read_wedgelist, read_angles
 from .setup_template import get_template_and_mask
 from .dd import compute_tiles
 from .filter import generate_bpf
+from .pr import init_phase_randomization
 
 
 def setup(rootdir, param_name, n_tiles=None, random_seed=None):
@@ -44,3 +45,5 @@ def setup(rootdir, param_name, n_tiles=None, random_seed=None):
     c, tilesize = compute_tiles(params, n_tiles, tmpl)
 
     tmpl_bpf, tile_bpf = generate_bpf([tmpl.shape, tilesize], params)
+
+    pr_tmpl = init_phase_randomization(tmpl, tmpl_bpf, params)
