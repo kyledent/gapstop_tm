@@ -2,7 +2,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as R
 from scipy.ndimage import map_coordinates
 
-from pygsg.rotation import rotate_volume
+from pygsg.rotation import rotate_volume, rotate_image
 
 # swap coordinates to index correctly according to mrc's standard cs
 cs_swap    = [2,1,0]
@@ -47,6 +47,17 @@ def test_rot3():
         rval = map_coordinates(rvol, rprobe[np.newaxis,:].T)
         # check whether rotation is accurate on 1px scale
         assert rval > 1.0
+
+def test_rot2():
+    """Validate rot2 against rot3."""
+    img = np.zeros((72,96), dtype=np.float32)
+    img[24:48,32:64] = 1.0
+
+    for a in [10,30,45,90,130,180]:
+        rimg = rotate_image(img, a)
+        rvol = rotate_volume(img[np.newaxis], np.array([0,0,a]), legacy=False)
+
+        assert np.allclose(rimg, rvol[0])
 
 if __name__ == "__main__":
     test_rot3()
