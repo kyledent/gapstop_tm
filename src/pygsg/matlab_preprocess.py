@@ -79,7 +79,7 @@ def tmp_preprocess(rootdir, param_name, n_cores, random_seed=None, write=False):
     _mton(posf)
 
     if write:
-        posf_file = pathlib.Path("params.pkl")
+        posf_file = pathlib.Path(rootdir) / "params.pkl"
         with open(posf_file, "wb") as fp:
             pickle.dump((p, o, s, f), fp)
 

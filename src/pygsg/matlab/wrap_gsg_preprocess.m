@@ -9,7 +9,7 @@ else
 end
 
 if write
-    save("params.mat", "p", "o", "s", "f")
+    save([rootdir, '/', 'params.mat'], "p", "o", "s", "f")
 end
 
 %% o.wedgelist:
