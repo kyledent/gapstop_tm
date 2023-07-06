@@ -51,9 +51,10 @@ def _unique(x):
     return u[0]
 
 def _array(x):
-    return x.values
+    #TODO: it would be nicer to have the array columns as real arrays
+    return list(x)
 
-# in addition to the type info this also has aggregation info
+# in addition to the type info this also has aggregation info.
 _wedgelist_fields = {
     'tomo_num':      (int, _unique),
     'pixelsize':     (float, _unique),
@@ -124,7 +125,7 @@ def read_config(rootdir, param_name, settings_name="tm_settings.txt"):
     settings  = read_settings(rootdir / "tm_settings.txt")
     return settings | params
 
-def read_wedgelist(wedgelist_file, mode='compact'):
+def read_wedgelist(wedgelist_file):
     """Read wedgelist information."""
 
     wl = starfile.read(wedgelist_file, always_dict=True)
@@ -136,36 +137,24 @@ def read_wedgelist(wedgelist_file, mode='compact'):
     types  = {c: _wedgelist_fields[c][0] for c in wl.columns}
     wl = wl.astype(types)
 
-    def _agg_full(x):
-        return _array(x)
-
-    def _agg_compact(x):
-        return _wedgelist_fields[x.name][1](x)
-
-    if mode == 'full':
-        raise DeprecationWarning("aggregation mode 'full' might be removed.")
-        _agg = _agg_full
-    elif mode == 'compact':
-        _agg = _agg_compact
-    else:
-        raise ValueError("Unsupported aggregation '{mode}' for wedgelist.")
-
     if not len(wl.pixelsize.unique()) == 1:
-        msg = "wedgelist pixelsize must be unique but is not."
+        msg = "wedgelist: 'pixelsize' must be unique but is not."
         raise RuntimeError(msg)
 
-    #TODO: add some print out (after some verbosity level is introduced)
-
     #TODO: in the original code 'defocus1', 'defocus2' and 'astig_angle' are
-    # plugged together to replace 'defocus' but only in 'compact mode. So either
-    # mode 'full' or this obscure 'feature' are incompatible with the algorithm;
-    # throw an error here for the moment in case
+    # plugged together to replace 'defocus' but not further used. So throw an
+    # error here for the moment in case
     if all([c in wl.columns for c in ['defocus1', 'defocus2', 'astig_angle']]):
         msg = "wedgelist contains 'defocus' AND ('defocus1', 'defocus2', " + \
               "'astig_angle'). This case is currently not handled."
         raise RuntimeError(msg)
 
-    return wl.agg(_agg).to_dict()
+    wl_groups = wl.groupby("tomo_num")
+    agg       = {key: _wedgelist_fields[key][1] for key in wl.columns}
+
+    #TODO: add some print out (after some verbosity level is introduced)
+
+    return wl_groups.agg(agg).drop(labels="tomo_num", axis=1)
 
 def read_angles(angles_file):
     """Read angles information."""

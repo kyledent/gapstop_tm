@@ -69,6 +69,9 @@ _cs
   100     1.0    10    20    30     0.0     -87.0100       3.3645     212.4548     300.0000       0.0700       2.7000
   100     1.0    10    20    30     0.0     -84.0100       3.3990     201.7838     300.0000       0.0700       2.7000
   100     1.0    10    20    30     0.0     -81.0100       3.4729     198.2278     300.0000       0.0700       2.7000
+  111     1.0    10    20    30     0.0     -89.0100       3.3002     215.0108     300.0000       0.0700       2.7000
+  111     1.0    10    20    30     0.0     -87.0100       3.3645     212.4548     300.0000       0.0700       2.7000
+  111     1.0    10    20    30     0.0     -84.0100       3.3990     201.7838     300.0000       0.0700       2.7000
 """
 
 @pytest.fixture(scope='module')
@@ -114,10 +117,13 @@ def test_wedgelist(wdir):
 
     wl = read_wedgelist(wedge_file)
     
-    assert len(wl) == 12
-    for k,v in wl.items():
-        assert isinstance(v, _wedgelist_fields[k][0]) or \
-            all([isinstance(vi, _wedgelist_fields[k][0]) for vi in v])
+    assert len(wl) == 2
+
+    # check whether types are correctly transformed
+    for r in wl.iterrows():
+        for k,v in r[1].items():
+            assert isinstance(v, _wedgelist_fields[k][0]) or \
+                all([isinstance(vi, _wedgelist_fields[k][0]) for vi in v])
 
 def test_angles(wdir):
 
