@@ -1,7 +1,26 @@
 import jax.numpy as np
 from jax.scipy.ndimage import map_coordinates
+from jax.scipy.interpolate import RegularGridInterpolator
 
-def rot3(image, euler, center, legacy=True):
+def _interpolate(arr, x, order=1, extrapolate='fill_zero'):
+    """Handle extrapolation.
+
+    map_coordinates cannot reproduce tom_rotate.c's way of 'extrapolation',
+    so that why here is this temporary(?) hidden switch.
+    """
+    if extrapolate == 'fill_zero':
+        iarr = map_coordinates(arr, x, order=order)
+    elif extrapolate == 'none':
+        m    = {1: "linear", 0: "nearest"}
+        p    = tuple([np.arange(i) for i in arr.shape])
+        ip   = RegularGridInterpolator(p, arr, fill_value=0, method=m[order])
+        iarr = ip(x.T)
+    else:
+        raise ValueError(f"Unknown extrapolation method: {extrapolate}")
+
+    return iarr.reshape(arr.shape)
+
+def rot3(image, euler, center, legacy=True, extrapolate='fill_zero'):
     """Rotate image around 'center' by (zxz-extrinsic) euler-angles 'euler'.
 
     For the rotations, this function assumes the coordinate system to be
@@ -60,11 +79,9 @@ def rot3(image, euler, center, legacy=True):
     rgrid = np.dot(rm.T, grid-center[(2,1,0),np.newaxis])
     rgrid = rgrid[(2,1,0),:] + center[:,np.newaxis]
 
-    rimage = map_coordinates(image, rgrid, order=1)
+    return _interpolate(image, rgrid, order=1, extrapolate=extrapolate)
 
-    return rimage.reshape(image.shape)
-
-def rot2(image, alpha, center):
+def rot2(image, alpha, center, extrapolate='fill_zero'):
     """Rotate 2d image around 'center'."""
 
     alpha = alpha * np.pi / 180
@@ -85,23 +102,28 @@ def rot2(image, alpha, center):
     rgrid = np.dot(rm.T, grid-center[(1,0),np.newaxis])
     rgrid = rgrid[(1,0),:] + center[:,np.newaxis]
 
-    rimage = map_coordinates(image, rgrid, order=1)
+    return _interpolate(image, rgrid, order=1, extrapolate=extrapolate)
 
-    return rimage.reshape(image.shape)
+def rotate_volume(vol, euler, center=None, legacy=True, extrapolate='fill_zero'):
+    """Convenience wrapper around rot3 to mimick matlab interface.
 
-
-def rotate_volume(vol, euler, center=None, legacy=True):
-    """Convenience wrapper around rot3 to mimick matlab interface."""
+    'extrapolate' allows two options:
+      'fill_zero': enables smooth extrapolation by extending the interpolated
+          image with zeros.
+      'none': fills all pixels for which interpolation would require data
+          outside the input image with zeros. This is how tom_rotate.c
+          treats 'extrapolation'.
+    """
 
     if center is None:
         center = np.floor(np.array(vol.shape) / 2)
 
-    return rot3(vol, euler, center, legacy)
+    return rot3(vol, euler, center, legacy, extrapolate)
 
-def rotate_image(img, alpha, center=None):
+def rotate_image(img, alpha, center=None, extrapolate='fill_zero'):
     """Convenience wrapper around rot2 to mimick matlab interface."""
 
     if center is None:
         center = np.floor(np.array(img.shape) / 2)
 
-    return rot2(img, alpha, center)
+    return rot2(img, alpha, center, extrapolate)
