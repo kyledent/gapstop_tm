@@ -1,7 +1,7 @@
 """Setting up stopgap template matching."""
 
 from .config import read_config, read_wedgelist, read_angles
-from .setup_template import get_template_and_mask
+from .prepare_template import get_template_and_mask
 from .dd import compute_tiles
 from .filter import generate_bpf
 from .pr import init_phase_randomization
