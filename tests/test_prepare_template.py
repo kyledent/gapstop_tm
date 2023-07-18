@@ -4,7 +4,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as R
 from scipy.ndimage import map_coordinates
 
-from pygsg.setup_template import _symmetrize_volume, get_template_and_mask
+from pygsg.prepare_template import _symmetrize_volume, get_template_and_mask
 from pygsg.config import read_config
 
 import pytest

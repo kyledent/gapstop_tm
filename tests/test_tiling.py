@@ -8,7 +8,7 @@ import starfile
 
 from pygsg.config import read_config
 from pygsg.util import write_volume, read_volume
-from pygsg.setup_template import get_template_and_mask
+from pygsg.prepare_template import get_template_and_mask
 from pygsg.dd import compute_tiles
 
 import pytest
