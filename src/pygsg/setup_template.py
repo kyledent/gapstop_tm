@@ -65,11 +65,15 @@ def get_template_and_mask(conf):
     tmpl = read_volume(inputs / conf["tmpl_name"])
     mask = read_volume(inputs / conf["mask_name"])
 
+    if not len(np.unique(tmpl.shape)) == 1:
+        msg = "template must have equal dimensions; instead is {tmpl.shape}"
+        raise ValueError(msg)
+
     if not tmpl.shape == mask.shape:
         msg = "template and mask shape mismatch: " \
               f"template has shape: {tmpl.shape}, " \
               f"mask has shape:     {mask.shape}"
-        raise RuntimeError(msg)
+        raise ValueError(msg)
 
     # preprocess template
     tmpl = _symmetrize_volume(tmpl, conf["symmetry"])
