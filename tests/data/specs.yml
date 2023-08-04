@@ -38,3 +38,21 @@ rectrot:
   part_val: 100.0
   tomo_num: 10
   dtype: float32
+mini:
+  volume_size:
+  - 12
+  - 12
+  - 12
+  part_size:
+  - 5
+  - 5
+  - 5
+  part_coords:
+  - - 4
+    - 4
+    - 4
+  part_angles:
+  - 0
+  part_val: 1.0
+  tomo_num: 10
+  dtype: float32

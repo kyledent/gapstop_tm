@@ -50,7 +50,7 @@ def generate_ctf(wl, slice_idx, slice_weight, params):
     f_idx = np.nonzero(f_idx)[0]
 
     defocus = np.array(wl["defocus"])
-    pshift  = wl.get("pshift", default=np.zeros_like(defocus))
+    pshift  = wl.get("pshift", np.zeros_like(defocus))
 
     # microscope parameters
     famp = wl["amp_contrast"]

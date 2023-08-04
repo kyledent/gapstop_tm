@@ -14,6 +14,10 @@ import pytest
 
 rng = np.random.default_rng()
 
+# -----------------------------------------------------------------------------
+#                                                                   mock data -
+# -----------------------------------------------------------------------------
+
 def _spherical_mask(mask_size, radius, ndim = 3):
     if not mask_size % 2:
         raise ValueError("Use uneven mask size or center will be off.")
@@ -106,16 +110,7 @@ def _interpolate_templates(wdir, specs, with_mask=False):
     with open(wdir / "tm_param.star", "w") as fp:
         fp.write(params)
 
-TestParam = namedtuple("TestParam", ["name", "with_mask"])
- 
-@pytest.fixture(
-    params=[
-        TestParam("rect1", False),
-        TestParam("rect1", True),
-        TestParam("rectrot", False),
-    ],
-)
-def test_data(request, tmp_path):
+def _test_data(request, tmp_path):
     """Generate test case input from templates in tests/data."""
 
     # prepare working directory
@@ -143,7 +138,41 @@ def test_data(request, tmp_path):
 
     return d
 
+TestParam = namedtuple("TestParam", ["name", "with_mask"])
+ 
+@pytest.fixture(
+    params=[
+        TestParam("rect1", False),
+        TestParam("rect1", True),
+        TestParam("rectrot", False),
+    ],
+)
+def test_data(request, tmp_path):
+    return _test_data(request, tmp_path)
+
+@pytest.fixture(params=[TestParam("mini", False)])
+def test_data_mini(request, tmp_path):
+    return _test_data(request, tmp_path)
+
+# -----------------------------------------------------------------------------
+#                                               access to matlab source files -
+# -----------------------------------------------------------------------------
+
 @pytest.fixture
 def matlab_src(request):
     sgroot = request.path.parent.parent / "src"
     os.environ["SGROOT"] = str(sgroot.absolute())
+
+# -----------------------------------------------------------------------------
+#              utilities to (re-)generate reference values in case of failure -
+# -----------------------------------------------------------------------------
+def pytest_addoption(parser):
+    parser.addoption(
+        "--generate-refvalues",
+        action="store_true",
+        help="generate reference values at test failure?",
+    )
+
+@pytest.fixture
+def genref(request):
+    return request.config.getoption("--generate-refvalues")
