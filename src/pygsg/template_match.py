@@ -16,26 +16,27 @@ import emfile
 
 from .stopgap_parallel_tm import stopgap_parallel_tm
 from .matlab_preprocess import tmp_preprocess
+from .setup import setup
 from .util import write_volume
 
-def _write_maps_cryo_format(p, o, s):
+def _write_maps_cryo_format(params):
     """Transform output to em or mrc format."""
 
     # static parameters
-    tmpdir = pathlib.Path(p["rootdir"], o["tempdir"])
-    outdir = pathlib.Path(p["rootdir"], o["outputdir"])
-    ext    = s["vol_ext"]
+    tmpdir = pathlib.Path(params["rootdir"], params["tempdir"])
+    outdir = pathlib.Path(params["rootdir"], params["outputdir"])
+    ext    = params["vol_ext"]
 
     # write cryo-output from 'temporary' hdf5-storage
-    fname  = "{}" + "_{}{}".format(int(p["tomo_num"]), ext)
+    fname  = "{}" + "_{}{}".format(int(params["tomo_num"]), ext)
     with h5py.File(tmpdir.joinpath('maps.h5'), 'r') as output:
-        s_name = outdir.joinpath(fname.format(p["smap_name"]))
-        o_name = outdir.joinpath(fname.format(p["omap_name"]))
+        s_name = outdir.joinpath(fname.format(params["smap_name"]))
+        o_name = outdir.joinpath(fname.format(params["omap_name"]))
 
         scores = output["scores"][:]
         angles = output["angles"][:]
 
-        mask_name = p.get("tomo_mask_name")
+        mask_name = params.get("tomo_mask_name")
         if not mask_name is None and not mask_name == "none":
             mask = mrcfile.read(mask_name)
             scores *= mask.astype(np.float32)
@@ -46,9 +47,9 @@ def _write_maps_cryo_format(p, o, s):
         write_volume(s_name, scores)
         write_volume(o_name, angles)
 
-        if s["write_raw"] and p["noise_corr"]:
-            n_name = outdir.joinpath(fname.format("noise_" + p["smap_name"]))
-            r_name = outdir.joinpath(fname.format("raw_" + p["smap_name"]))
+        if params["write_raw"] and params["noise_corr"]:
+            n_name = outdir.joinpath(fname.format("noise_" + params["smap_name"]))
+            r_name = outdir.joinpath(fname.format("raw_" + params["smap_name"]))
 
             noise = output["noise"][:]
             raw   = output["scores_raw"][:]
@@ -96,17 +97,22 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
 
     # preprocessing
     if rank == 0:
-        # TODO: once available replace with the new preprocessing routine
-        p, o, s, f = tmp_preprocess(rootdir, param_name, n_tiles, random_seed)
-        data = {"p": p, "o": o, "s": s, "f": f}
+        params, inp = setup(
+            pathlib.Path(rootdir), #TODO: rootdir unnecessary, remove
+            param_name,
+            n_tiles,
+            random_seed,
+            legacy_tiles=True,
+        )
+        data = {"params": params, "inp": inp}
     else:
         data = None
     data = comm.bcast(data, root=0)
-    p, o, s, f = data.values() #TODO: require python >= 3.7?
+    params, inp = data.values() #TODO: require python >= 3.7?
 
     # initialize output
-    shape   = tuple(o["tomo_size"][0][[2,1,0]].astype('int'))
-    tmpfile = pathlib.Path(p["rootdir"], o["tempdir"]).joinpath('maps.h5')
+    shape   = inp["tomo_size"].astype('int')
+    tmpfile = pathlib.Path(params["rootdir"], params["tempdir"], 'maps.h5')
     with h5py.File(tmpfile, 'w', driver='mpio', comm=comm) as output:
         score_out = output.create_dataset(
             'scores',
@@ -137,17 +143,25 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
         for batch in batch_iter:
 
             # dispatch score computation over batch
-            scores, angles, noise, raw = stopgap_parallel_tm(p, o, s, f, batch)
-
+            scores, angles, noise, raw = stopgap_parallel_tm(
+                params,
+                inp["angles"],
+                inp["tmpl"],
+                inp["mask"],
+                inp["tmpl_filt"],
+                inp["tile_filt"],
+                inp["c"],
+                inp["tilesize"],
+                inp["pr_tmpl"],
+                batch,
+            )
             # store results
             for i,t in enumerate(batch):
-                # TODO: these are indices coming from matlab (see also comment
-                # in read_tm_tiles); adjust once prepocessing comes from python
-                cs   = o["c"]["cs"][t].astype("int")[[2,1,0]] - 1
-                ce   = o["c"]["ce"][t].astype("int")[[2,1,0]]
+                cs   = inp["c"]["cs"][t].astype("int")
+                ce   = inp["c"]["ce"][t].astype("int")
                 cidx = tuple([slice(cs[j], ce[j]) for j in range(3)])
-                bs   = o["c"]["bs"][t].astype("int")[[2,1,0]] - 1
-                be   = o["c"]["be"][t].astype("int")[[2,1,0]]
+                bs   = inp["c"]["bs"][t].astype("int")
+                be   = inp["c"]["be"][t].astype("int")
                 bidx = tuple([slice(bs[j], be[j]) for j in range(3)])
 
                 score_out[bidx]     = scores[i][cidx]
@@ -156,4 +170,4 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
                 noise_out[bidx]     = noise[i][cidx]
 
     if rank == 0:
-        _write_maps_cryo_format(p, o, s)
+        _write_maps_cryo_format(params)

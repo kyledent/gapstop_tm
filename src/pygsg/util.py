@@ -3,6 +3,7 @@ import pathlib
 
 import mrcfile
 import emfile
+import numpy as np
 
 def read_volume(fname):
     """Read volume from cryo-files."""
@@ -30,3 +31,9 @@ def write_volume(fname, vol):
         mrcfile.write(fname, vol, voxel_size=1, overwrite=True)
     else:
         raise ValueError("Uknown file format: {}".format(ext))
+
+def tomo_size_from_mrc(fname):
+    """Get tomogram size from mrcfile."""
+    with mrcfile.open(fname, header_only=True) as mrc:
+        tomo_size = np.array(mrc.header[["nz", "ny", "nx"]].tolist())
+    return tomo_size

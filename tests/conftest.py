@@ -155,15 +155,6 @@ def test_data_mini(request, tmp_path):
     return _test_data(request, tmp_path)
 
 # -----------------------------------------------------------------------------
-#                                               access to matlab source files -
-# -----------------------------------------------------------------------------
-
-@pytest.fixture
-def matlab_src(request):
-    sgroot = request.path.parent.parent / "src"
-    os.environ["SGROOT"] = str(sgroot.absolute())
-
-# -----------------------------------------------------------------------------
 #              utilities to (re-)generate reference values in case of failure -
 # -----------------------------------------------------------------------------
 def pytest_addoption(parser):

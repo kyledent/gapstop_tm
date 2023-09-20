@@ -245,21 +245,42 @@ def _stopgap_parallel_tm(
 
     return scores, angles, noise, score_raw
 
-def stopgap_parallel_tm(p, o, s, f, tile_nums):
+def stopgap_parallel_tm(
+    params,
+    angles,
+    tmpl,
+    mask,
+    tmpl_filt,
+    tile_filt,
+    c,
+    tilesize,
+    pr_tmpl,
+    tile_nums
+):
     """Dispatch score calculation over a batch of tiles.
 
     Parameters
     ----------
-    p: dict-like
-        stopgap p.
-    o: dict-like
-        stopgap o.
-    s: dict-like
-        stopgap s.
-    f: dict-like
-        stopgap f.
-    tile_nums: list-like
-        Batch of tile indices to process in batch.
+    params: dict-like
+        stopgap parameters (legacy stopgap's 'p')
+    angles:
+        list of angles to scan over
+    tmpl: array
+        template
+    mask: array
+        template mask
+    tmpl_filt: array
+        template filter
+    tile_filt: array
+        tile filter
+    c: dict-like
+        tile extraction coordinates (legacy stopgap's 'o["c"]')
+    tilesize:
+        size of the tiles to compute
+    pr_tmpl: array
+        phase randomization
+    tile_nums: list
+        indices of tiles to batch compute per dispatch
 
     Returns
     -------
@@ -272,29 +293,12 @@ def stopgap_parallel_tm(p, o, s, f, tile_nums):
     raw_score_map: jax.DeviceArray
        Raw (uncorrected) correlation coefficients.
     """
-    # batch of tiles
     tiles = []
-    for t in tile_nums:
-      o["procnum"] = t # TODO: legacy nameing 'procnum' should go away
-      tiles.append(read_tm_tiles(p, o, "tomo").T)
+    for tidx in tile_nums:
+      tiles.append(read_tm_tiles(params["tomo_name"], c, tilesize, tidx))
     tiles = np.stack(tiles)
 
-    # prepare data
-    # TODO: fix transposition issue once matlab setup is gone
-    angles          = np.array(o["ang"][0].T)
-    tmpl            = np.array(o["tmpl"][0].T)
-    mask            = np.array(o["mask"][0].T)
-    tilesize        = np.array(o["tilesize"][0][[2,1,0]]).astype(int)
-    tile_filt       = np.array(f["tile_filt"].T)
-    tmpl_filt       = np.array(f["tmpl_filt"].T)
-    scoring_fcn     = s["scoring_fcn"]
-    noise_corr      = o["noise_corr"]
-    apply_laplacian = p["apply_laplacian"]
-    padsize         = _get_padsize(tmpl, tilesize)
-    if noise_corr:
-        pr_tmpl = np.stack([np.array(pr.T) for pr in o["pr_tmpl"][0]])
-    else:
-        pr_tmpl = None
+    padsize = _get_padsize(tmpl, tilesize)
 
     score_map, angle_map, noise_map, scores_raw = _stopgap_parallel_tm(
         tiles,
@@ -305,8 +309,8 @@ def stopgap_parallel_tm(p, o, s, f, tile_nums):
         tmpl_filt,
         tile_filt,
         pr_tmpl,
-        scoring_fcn,
-        apply_laplacian,
+        params["scoring_fcn"],
+        params["apply_laplacian"],
     )
 
     return score_map, angle_map, noise_map, scores_raw

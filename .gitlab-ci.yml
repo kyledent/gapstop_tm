@@ -15,17 +15,12 @@ workflow:
 tests:
   stage: test
   script:
-    - module load gcc/11 anaconda/3/2021.11
-      openmpi/4 h5py-mpi/2.10 matlab/R2022bU5
-    - export LD_LIBRARY_PATH=${ANACONDA_HOME}/lib:${LD_LIBRARY_PATH}
+    - module load gcc/12 anaconda/3/2023.03
+      openmpi/4 h5py-mpi/3.8
     - python -m venv --system-site-packages venv
     - source venv/bin/activate
     - pip install -U pip
-    - MATLAB=$(which matlab)
-    - MATLABROOT=${MATLAB%%/bin/matlab}
-    - export LD_LIBRARY_PATH=$MATLABROOT/bin/glnxa64:${LD_LIBRARY_PATH}
-    - pip install matlabengine==9.13.7
+    - pip install "jax[cpu]"
+    - pip install --force-reinstall pytest
     - pip install -v .[tests]
-    - pip install -U "jax[cpu]"
-    - export CI_SKIP_MATLAB=1
     - pytest -v tests/

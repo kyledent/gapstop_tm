@@ -5,9 +5,7 @@ import numpy as np
 import mrcfile
 from sympy import factorint
 
-from .util import read_volume
-
-coord_swap = [2,1,0]
+from .util import read_volume, tomo_size_from_mrc
 
 def _bounds_from_mask(mask):
     """Compute start/stop/width indices of cube defined by the mask."""
@@ -15,7 +13,7 @@ def _bounds_from_mask(mask):
     if len(idx) == 0:
         msg = "Detected invalid mask during tiling: No masked region found. " \
               "Using full tomogram for tiling."
-        warnings.warn(msg, categroy=RuntimeWarning)
+        warnings.warn(msg, category=RuntimeWarning)
         return np.vstack([(0,0,0), mask.shape, mask.shape])
     # stop-boundary is exclusive in python -> +1
     start, stop = np.min(idx, 0), np.max(idx, 0) + 1
@@ -31,8 +29,8 @@ def _tilegrid(shape, n):
     shape = np.array(shape)
 
     # sorted 3D tile-grid dimensions
-    f = factorint(n, multiple=True)
-    if len(f) % 3:
+    f = [1] if n < 2 else factorint(n, multiple=True) # strange factorint
+    if len(f) % 3:                                    # for n < 2 !?
         f.extend([1] * ((3 - len(f) % 3) % 3))
     grid = np.sort(np.prod(np.reshape(f, (-1,3)), 0))
 
@@ -42,7 +40,7 @@ def _tilegrid(shape, n):
 
     return grid
 
-def _tilecoords_legacy(bounds, grid, padsize, limits):
+def _tilecoords_legacy(bounds, ntiles, padsize, limits):
     """Compute tile coordinates for an array with shape 'shape'.
 
     This routine computes several sets of indices used to do various 
@@ -56,6 +54,20 @@ def _tilecoords_legacy(bounds, grid, padsize, limits):
                           (at boundary tiles there is less data to insert!)
     * crop (cs/ce):       the box within a padded tile
     """
+    msg = "The use of '_tilecoords_legacy' will be deprecated soon. " \
+          "Please switch to legacy_compat=False for tile computation."
+    warnings.warn(msg, category=DeprecationWarning)
+
+    # adjust to the fact that the following tile logic was
+    # designed for 3d matlab arrays with (x,y,z) axes associated
+    # that appear transposed compared to 3d matlab arrays with
+    # with (z,y,x) axes.
+    coord_swap = [2,1,0]
+    bounds     = bounds[:,coord_swap]
+    padsize    = padsize[coord_swap]
+    limits     = limits[coord_swap]
+
+    grid = _tilegrid(bounds[2], ntiles)
 
     # replay stopgap's inversion flaw to compute stopgap's tilesize
     idx       = np.argsort(bounds[2])
@@ -116,18 +128,20 @@ def _tilecoords_legacy(bounds, grid, padsize, limits):
     cs = np.tile(np.floor(padsize/2) + 1, (n_tiles,1))
     ce = cs + (be - bs)
 
+    # account for matlab-python indexing differences as well as
+    # axis swap (see comment above)
     return {
-        "bs": bs-1, #matlab -> pyhon
-        "be": be,
-        "es": es-1, #m->p
-        "ee": ee,
-        "ts": ts-1, #m->p
-        "te": te,
-        "cs": cs-1, #m->p
-        "ce": ce,
-    }, tilesize
+        "bs": bs[:,coord_swap]-1, #matlab -> pyhon
+        "be": be[:,coord_swap],
+        "es": es[:,coord_swap]-1, #m->p
+        "ee": ee[:,coord_swap],
+        "ts": ts[:,coord_swap]-1, #m->p
+        "te": te[:,coord_swap],
+        "cs": cs[:,coord_swap]-1, #m->p
+        "ce": ce[:,coord_swap],
+    }, tilesize[coord_swap]
     
-def _tilecoords(bounds, grid, padsize):
+def _tilecoords(bounds, ntiles, padsize):
     """Compute tile coordinates for an array with shape 'shape'.
 
     This routine computes several sets of indices used to do various 
@@ -141,6 +155,7 @@ def _tilecoords(bounds, grid, padsize):
                           (at boundary tiles there is less data to insert!)
     * crop (cs/ce):       the box within a padded tile
     """
+    grid = _tilegrid(bounds[2], ntiles)
 
     patchsize = np.ceil((bounds[1]-bounds[0]) / grid).astype('int')
     tilesize  = patchsize + padsize
@@ -206,9 +221,8 @@ def compute_tiles(conf, ntiles, tmpl, legacy_compat=False):
     tomo_mask_name = conf.get("tomo_mask_name")
 
     # get bounds for tiling from tomogram
-    with mrcfile.open(tomo_name, header_only=True) as mrc:
-        tomo_size = mrc.header[["nz", "ny", "nx"]].tolist()
-        bounds    = np.array([[0,0,0], tomo_size, tomo_size])
+    tomo_size = tomo_size_from_mrc(tomo_name)
+    bounds    = np.array([[0,0,0], tomo_size, tomo_size])
 
     # overwrite bounds from masked region in case
     if not tomo_mask_name is None:
@@ -225,17 +239,10 @@ def compute_tiles(conf, ntiles, tmpl, legacy_compat=False):
     else:
         raise ValueError("Invalid scoring function.")
 
-    # TODO: remove once matlab is gone
     if legacy_compat:
-        bounds    = bounds[:,coord_swap]
-        padsize   = padsize[coord_swap]
-        tomo_size = np.array(tomo_size)[coord_swap]
-
-    grid = _tilegrid(bounds[2], ntiles)
-    if legacy_compat:
-        tile_idx, tilesize = _tilecoords_legacy(bounds, grid, padsize, tomo_size)
+        tile_idx, tilesize = _tilecoords_legacy(bounds, ntiles, padsize, tomo_size)
     else:
-        tile_idx, tilesize = _tilecoords(bounds, grid, padsize)
+        tile_idx, tilesize = _tilecoords(bounds, ntiles, padsize)
 
     return tile_idx, tilesize
     
