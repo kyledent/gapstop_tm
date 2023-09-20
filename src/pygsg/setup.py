@@ -44,7 +44,7 @@ def setup(rootdir, param_name, n_tiles=None, random_seed=None, legacy_tiles=Fals
 
     tmpl_bpf, tile_bpf = generate_bpf([tmpl.shape, tilesize], params)
 
-    pr_tmpl = init_phase_randomization(tmpl, tmpl_bpf, params)
+    pr_tmpl = init_phase_randomization(tmpl, tmpl_bpf, params, random_seed)
 
     tmpl_filt, tile_filt = generate_filters(
         tmpl_bpf,

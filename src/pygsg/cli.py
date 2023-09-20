@@ -38,8 +38,8 @@ def sg_tm():
     )
     parser.add_argument(
         "--random-seed",
-        help="(optional) filename with a random seed used for testing.",
-        type=str,
+        help="(optional) random seed used for testing.",
+        type=int,
     )
 
     args = parser.parse_args()

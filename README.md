@@ -22,7 +22,7 @@ Run template matching:
 
 ```bash
 sg_tm -r <rootdir> -p <param_name> [-n <num_tiles>] \
-      [--random-seed <random_seed_file>]
+      [--random-seed <random_seed>]
 ```
 
 The selection of the `-n` parameter currently is not handled in a robust
