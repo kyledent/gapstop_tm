@@ -19,7 +19,7 @@ from .matlab_preprocess import tmp_preprocess
 from .setup import setup
 from .util import write_volume
 
-def _write_maps_cryo_format(params):
+def _write_maps_cryo_format(params, voxel_size=1.0):
     """Transform output to em or mrc format."""
 
     # static parameters
@@ -44,8 +44,8 @@ def _write_maps_cryo_format(params):
             angles *= mask.astype(np.int32)
             angles -= 1
 
-        write_volume(s_name, scores)
-        write_volume(o_name, angles)
+        write_volume(s_name, scores, voxel_size)
+        write_volume(o_name, angles, voxel_size)
 
         if params["write_raw"] and params["noise_corr"]:
             n_name = outdir.joinpath(fname.format("noise_" + params["smap_name"]))
@@ -54,8 +54,8 @@ def _write_maps_cryo_format(params):
             noise = output["noise"][:]
             raw   = output["scores_raw"][:]
 
-            write_volume(n_name, noise)
-            write_volume(r_name, raw)
+            write_volume(n_name, noise, voxel_size)
+            write_volume(r_name, raw, voxel_size)
 
 def _parallel_prepare_tiles(rank, comm, n_tiles=None):
     """Distribute tiles in batches and return iterator over local batches."""
@@ -170,4 +170,4 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
                 noise_out[bidx]     = noise[i][cidx]
 
     if rank == 0:
-        _write_maps_cryo_format(params)
+        _write_maps_cryo_format(params, inp["pixelsize"])

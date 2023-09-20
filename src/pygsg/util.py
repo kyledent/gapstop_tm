@@ -18,7 +18,7 @@ def read_volume(fname):
     else:
         raise ValueError("Unknown file format: {}".format(ext))
 
-def write_volume(fname, vol):
+def write_volume(fname, vol, voxel_size=1):
     """Write volume as cryo file."""
 
     if isinstance(fname, str):
@@ -26,9 +26,10 @@ def write_volume(fname, vol):
 
     ext = fname.suffix
     if ext == ".em":
+        # voxelsize is ignored in the matlab code, so it is here
         emfile.write(fname, vol, overwrite=True)
     elif ext in [".mrc", ".rec"]:
-        mrcfile.write(fname, vol, voxel_size=1, overwrite=True)
+        mrcfile.write(fname, vol, voxel_size=voxel_size, overwrite=True)
     else:
         raise ValueError("Uknown file format: {}".format(ext))
 
