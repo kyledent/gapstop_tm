@@ -40,7 +40,7 @@ def _tilegrid(shape, n):
 
     return grid
 
-def _tilecoords_legacy(bounds, ntiles, padsize, limits):
+def _tilecoords_legacy(bounds, ntiles, padsize, limits, sort_fix=True):
     """Compute tile coordinates for an array with shape 'shape'.
 
     This routine computes several sets of indices used to do various 
@@ -55,8 +55,8 @@ def _tilecoords_legacy(bounds, ntiles, padsize, limits):
     * crop (cs/ce):       the box within a padded tile
     """
     msg = "The use of '_tilecoords_legacy' will be deprecated soon. " \
-          "Please switch to legacy_compat=False for tile computation."
-    warnings.warn(msg, category=DeprecationWarning)
+          "Please switch to tiling=new for tile computation."
+    warnings.warn(msg, category=FutureWarning)
 
     # adjust to the fact that the following tile logic was
     # designed for 3d matlab arrays with (x,y,z) axes associated
@@ -69,12 +69,14 @@ def _tilecoords_legacy(bounds, ntiles, padsize, limits):
 
     grid = _tilegrid(bounds[2], ntiles)
 
-    # replay stopgap's inversion flaw to compute stopgap's tilesize
+    # replay stopgap's inversion flaw to compute stopgap's tilesize in case
+    # 'sort_fix == False'
     idx       = np.argsort(bounds[2])
     grid      = np.sort(grid)
     patchsize = _round_to_even(np.ceil(bounds[2,idx] / grid - 1))
-    grid      = grid[idx[idx]]
-    patchsize = patchsize[idx[idx]]
+    i_idx     = np.argsort(idx) if sort_fix else idx[idx]
+    grid      = grid[i_idx]
+    patchsize = patchsize[i_idx]
     tilesize  = patchsize + padsize
 
     n_tiles = np.prod(grid)
@@ -214,7 +216,7 @@ def _tilecoords(bounds, ntiles, padsize):
         "ce": ce,
     }, tilesize
     
-def compute_tiles(conf, ntiles, tmpl, legacy_compat=False):
+def compute_tiles(conf, ntiles, tmpl):
     """Generate indices to extract tiles from tomogram."""
 
     tomo_name      = conf["tomo_name"]
@@ -223,6 +225,8 @@ def compute_tiles(conf, ntiles, tmpl, legacy_compat=False):
     # get bounds for tiling from tomogram
     tomo_size = tomo_size_from_mrc(tomo_name)
     bounds    = np.array([[0,0,0], tomo_size, tomo_size])
+
+    legacy_compat = "legacy" in conf["tiling"]
 
     # overwrite bounds from masked region in case
     if not tomo_mask_name is None:
@@ -240,9 +244,19 @@ def compute_tiles(conf, ntiles, tmpl, legacy_compat=False):
         raise ValueError("Invalid scoring function.")
 
     if legacy_compat:
-        tile_idx, tilesize = _tilecoords_legacy(bounds, ntiles, padsize, tomo_size)
-    else:
+        tile_idx, tilesize = _tilecoords_legacy(
+            bounds,
+            ntiles,
+            padsize,
+            tomo_size,
+            "fix" in conf["tiling"],
+        )
+    elif conf["tiling"] == "new":
         tile_idx, tilesize = _tilecoords(bounds, ntiles, padsize)
+    else:
+        msg = "Unkown tiling mechanism; choose one of " \
+              "['legacy', 'legacy_fix', 'new']"
+        raise ValueError(msg)
 
     return tile_idx, tilesize
     

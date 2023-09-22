@@ -32,7 +32,7 @@ _params_fields = {
     'noise_corr':      float,
 }
 
-# '_seetings_fields' can be derived by applying 'type'
+# '_settings_fields' can be derived by applying 'type'
 _settings = {
     'tempdir':      pathlib.Path('temp/'),
     'inputdir':     pathlib.Path('inputs/'),
@@ -41,6 +41,7 @@ _settings = {
     'fourier_crop': True,
     'scoring_fcn':  'flcf',
     'write_raw':    False,
+    'tiling':       "legacy_fix",
 }
 
 # helpers to aggregate on wedgelist

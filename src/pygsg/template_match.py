@@ -102,7 +102,6 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
             param_name,
             n_tiles,
             random_seed,
-            legacy_tiles=True,
         )
         data = {"params": params, "inp": inp}
     else:

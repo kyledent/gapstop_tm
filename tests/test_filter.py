@@ -192,7 +192,8 @@ def test_filters(request, test_data_mini, genref):
     n_tiles     = 5
     conf        = read_config(td.path, params)
     tmpl, mask  = get_template_and_mask(conf)
-    c, tilesize = compute_tiles(conf, n_tiles, tmpl, legacy_compat=True)
+    conf["tiling"] = "legacy"
+    c, tilesize = compute_tiles(conf, n_tiles, tmpl)
 
     wl = read_wedgelist(
         td.path / conf["inputdir"] / conf["wedgelist_name"]
