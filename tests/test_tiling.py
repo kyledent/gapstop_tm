@@ -149,6 +149,7 @@ def test_tiling(mock_dir, ntiles):
     conf = read_config(mock_dir, "tm_param.star")
     tomo = read_volume(conf["tomo_name"])
     tmpl, mask = get_template_and_mask(conf)
+    conf["tiling"] = "new"
     c, tilesize = compute_tiles(conf, ntiles, tmpl)
 
     data = np.arange(1,np.prod(tomo.shape)+1, dtype=np.float32)

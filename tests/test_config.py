@@ -41,6 +41,7 @@ _noise_corr
 _test_settings = """
 vol_ext=.em
 fourier_crop=false
+tiling=new
 """
 
 _test_angles="""
@@ -103,7 +104,7 @@ def test_settings(wdir):
 
     settings = read_settings(settings_file)
 
-    assert len(settings) == 7
+    assert len(settings) == 8
     for k,v in settings.items():
         assert isinstance(v, type(_settings[k]))
 
@@ -158,4 +159,4 @@ def test_config(wdir):
 
     conf = read_config(subdir, "tm_params.star")
 
-    assert len(conf) == 28
+    assert len(conf) == 29

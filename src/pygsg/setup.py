@@ -8,7 +8,7 @@ from .pr import init_phase_randomization
 from .util import tomo_size_from_mrc
 
 
-def setup(rootdir, param_name, n_tiles=None, random_seed=None, legacy_tiles=False):
+def setup(rootdir, param_name, n_tiles=None, random_seed=None):
     """Setup data structures to run template matching.
     
     Parameters
@@ -40,7 +40,7 @@ def setup(rootdir, param_name, n_tiles=None, random_seed=None, legacy_tiles=Fals
 
     tmpl, mask = get_template_and_mask(params)
 
-    c, tilesize = compute_tiles(params, n_tiles, tmpl, legacy_tiles)
+    c, tilesize = compute_tiles(params, n_tiles, tmpl)
 
     tmpl_bpf, tile_bpf = generate_bpf([tmpl.shape, tilesize], params)
 

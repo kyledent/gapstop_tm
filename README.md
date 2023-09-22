@@ -38,3 +38,12 @@ either reduce the memory preallocation done by jax (see [here](
 https://jax.readthedocs.io/en/latest/gpu_memory_allocation.html)) or bind
 GPUs explicitly to ranks. With slurm this can, e.g., be achieved with
 `--gpu-bind=[verbose,]per_task:X` to bind each rank to the number `X` of GPUs.
+
+### Tiling
+
+Different mechanism for tiling can be set in the settings file with the
+'tiling' keyword. Valid values are 'legacy' (replicating the original matlab
+source), 'legacy\_fix' (fixing a bug in the legacy tiling) and 'new' (a new
+implementation that is more balanced than the legacy version). By default,
+currently 'legacy\_fix' is set but the idea is to swith to new in the near
+future.
