@@ -97,17 +97,26 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
 
     # preprocessing
     if rank == 0:
-        params, inp = setup(
-            pathlib.Path(rootdir), #TODO: rootdir unnecessary, remove
-            param_name,
-            n_tiles,
-            random_seed,
-        )
-        data = {"params": params, "inp": inp}
+        try:
+            params, inp = setup(
+                pathlib.Path(rootdir), #TODO: rootdir unnecessary, remove
+                param_name,
+                n_tiles,
+                random_seed,
+            )
+            data = {"params": params, "inp": inp, "errc": 0}
+        except Exception as e:
+            data = {"params": None, "inp": None, "errc": e}
     else:
         data = None
     data = comm.bcast(data, root=0)
-    params, inp = data.values() #TODO: require python >= 3.7?
+
+    params, inp, errc  = data.values() #TODO: require python >= 3.7?
+    if not errc == 0:
+        if rank == 0:
+            msg = "Setup failed on proc 0 with the above error. Aborting ..."
+            print(errc, msg, sep="\n")
+        return 1
 
     # initialize output
     shape   = inp["tomo_size"].astype('int')
