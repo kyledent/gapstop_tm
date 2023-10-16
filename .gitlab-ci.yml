@@ -15,7 +15,7 @@ workflow:
 tests:
   stage: test
   script:
-    - module load gcc/12 anaconda/3/2023.03
+    - module load gcc/12 anaconda/3/2023.03 git
       openmpi/4 h5py-mpi/3.8
     - python -m venv --system-site-packages venv
     - source venv/bin/activate
