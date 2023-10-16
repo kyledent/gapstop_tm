@@ -116,14 +116,16 @@ def read_settings(settings_file):
 
     return _settings | settings.to_dict()
 
-def read_config(rootdir, param_name, settings_name="tm_settings.txt"):
+def read_config(param_name, settings_name="tm_settings.txt"):
     """Read config files.
 
     Read params and settings and return as single dict. params update
     settings in case.
     """
-    params    = read_params(rootdir / param_name)
-    settings  = read_settings(rootdir / "tm_settings.txt")
+    params   = read_params(param_name)
+    settings = read_settings(
+        pathlib.Path(params["rootdir"]) / "tm_settings.txt"
+    )
     return settings | params
 
 def read_wedgelist(wedgelist_file):

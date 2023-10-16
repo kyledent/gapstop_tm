@@ -17,18 +17,9 @@ def sg_tm():
     parser = argparse.ArgumentParser(description=descr)
 
     parser.add_argument(
-        "-r",
-        "--rootdir",
-        help="directory containing input and output for template matching.",
+        "params",
+        help="path to input parameters star-file.",
         type=str,
-        required=True,
-    )
-    parser.add_argument(
-        "-p",
-        "--params",
-        help="input parameters relative to ROOTDIR.",
-        type=str,
-        required=True,
     )
     parser.add_argument(
         "-n",
@@ -45,7 +36,6 @@ def sg_tm():
     args = parser.parse_args()
 
     template_match(
-        args.rootdir,
         args.params,
         args.ntiles,
         args.random_seed,

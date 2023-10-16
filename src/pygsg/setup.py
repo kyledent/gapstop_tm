@@ -1,4 +1,5 @@
 """Setting up stopgap template matching."""
+import pathlib
 
 from .config import read_config, read_wedgelist, read_angles
 from .prepare_template import get_template_and_mask
@@ -8,16 +9,13 @@ from .pr import init_phase_randomization
 from .util import tomo_size_from_mrc
 
 
-def setup(rootdir, param_name, n_tiles=None, random_seed=None):
+def setup(param_name, n_tiles=None, random_seed=None):
     """Setup data structures to run template matching.
     
     Parameters
     ----------
-    rootdir: pathlib.Path or str
-        Root directory containing simulation parameters and input- and
-        output folders.
-    param_name: str
-        Filename of the input parameters.
+    param_name: pathlib.Path or str
+        path to the input parameters star-file.
     n_tiles: int
         Number of tiles the tomogram is decomposed into.
     random_seed: str (optional)
@@ -28,8 +26,8 @@ def setup(rootdir, param_name, n_tiles=None, random_seed=None):
     """
 
     # read config files
-    params    = read_config(rootdir, param_name)
-    rootdir   = params["rootdir"]
+    params    = read_config(param_name)
+    rootdir   = pathlib.Path(params["rootdir"])
     wl_name   = rootdir / params["inputdir"] / params["wedgelist_name"]
     ang_name  = rootdir / params["inputdir"] / params["anglist_name"]
     wedgelist = read_wedgelist(wl_name)

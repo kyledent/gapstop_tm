@@ -157,6 +157,6 @@ def test_config(wdir):
     with settings_file.open(mode="w") as fp:
         fp.write(_test_settings)
 
-    conf = read_config(subdir, "tm_params.star")
+    conf = read_config(subdir / "tm_params.star")
 
     assert len(conf) == 29

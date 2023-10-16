@@ -146,7 +146,7 @@ def test_tiling(mock_dir, ntiles):
     """
         
     # get tiling
-    conf = read_config(mock_dir, "tm_param.star")
+    conf = read_config(mock_dir / "tm_param.star")
     tomo = read_volume(conf["tomo_name"])
     tmpl, mask = get_template_and_mask(conf)
     conf["tiling"] = "new"

@@ -188,9 +188,9 @@ def test_filters(request, test_data_mini, genref):
     refdir  = refbase / request.node.name
     refdata = RefData(refdir, genref)
 
-    params      = "tm_param.star"
+    params      = td.path / "tm_param.star"
     n_tiles     = 5
-    conf        = read_config(td.path, params)
+    conf        = read_config(params)
     tmpl, mask  = get_template_and_mask(conf)
     conf["tiling"] = "legacy"
     c, tilesize = compute_tiles(conf, n_tiles, tmpl)
