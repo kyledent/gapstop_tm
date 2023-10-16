@@ -70,18 +70,15 @@ def _parallel_prepare_tiles(rank, comm, n_tiles=None):
 
     return n_tiles, _iterbatches()
 
-def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
+def template_match(param_name, n_tiles=None, random_seed=None):
     """Run template matching.
 
     Starts template matching.
 
     Parameters
     ----------
-    rootdir: str
-        Root directory containing simulation parameters and input- and
-        output folders.
-    param_name: str
-        Filename of the input parameters.
+    param_name: pathlib.Path or str
+        path to the input parameters star-file.
     n_tiles: int
         Number of tiles the tomogram is decomposed into.
     random_seed: str (optional)
@@ -99,7 +96,6 @@ def template_match(rootdir, param_name, n_tiles=None, random_seed=None):
     if rank == 0:
         try:
             params, inp = setup(
-                pathlib.Path(rootdir), #TODO: rootdir unnecessary, remove
                 param_name,
                 n_tiles,
                 random_seed,

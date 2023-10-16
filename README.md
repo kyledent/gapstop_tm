@@ -15,14 +15,10 @@ Consider installation with `--user` or using a virtual environment.
 
 See `sg_tm --help` for a short help message.
 
-Since currently the setup of the 'posf' data structures is done with
-matlab, matlab's python engine must be installed.
-
 Run template matching:
 
 ```bash
-sg_tm -r <rootdir> -p <param_name> [-n <num_tiles>] \
-      [--random-seed <random_seed>]
+sg_tm [-n <num_tiles>] [--random-seed <random_seed>] param_name
 ```
 
 The selection of the `-n` parameter currently is not handled in a robust

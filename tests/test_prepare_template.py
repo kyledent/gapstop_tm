@@ -35,7 +35,7 @@ def test_symmetrize():
 def test_prepare_template(test_data):
     """Test get_template_and_mask."""
 
-    conf = read_config(test_data.path, "tm_param.star")   
+    conf = read_config(test_data.path / "tm_param.star")   
     tmpl, mask = get_template_and_mask(conf)
 
     ref_size = (2 * max(test_data.specs["part_size"]) - 1,) * 3
