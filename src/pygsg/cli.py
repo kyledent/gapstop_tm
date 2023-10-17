@@ -5,16 +5,20 @@ Command line interface to run template matching. See `sg_tm --help`.
 
 import argparse
 from .template_match import template_match
+from . import __version__
+
+_descr = f"""Stopgap template matching. ({__version__})
+
+This application can be used to run stopgap template matching.
+"""
 
 def sg_tm():
     """Shell entrypoint to run template matching."""
 
-    descr = """Stopgap template matching.
-
-    This application can be used to run stopgap template matching.
-    """
-
-    parser = argparse.ArgumentParser(description=descr)
+    parser = argparse.ArgumentParser(
+        description=_descr,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
 
     parser.add_argument(
         "params",
