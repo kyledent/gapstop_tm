@@ -34,9 +34,9 @@ _params_fields = {
 
 # '_settings_fields' can be derived by applying 'type'
 _settings = {
-    'tempdir':      pathlib.Path('temp/'),
-    'inputdir':     pathlib.Path('inputs/'),
-    'outputdir':    pathlib.Path('outputs/'),
+    'tempdir':      'temp/',
+    'inputdir':     'inputs/',
+    'outputdir':    'outputs/',
     'vol_ext':      '.mrc',
     'fourier_crop': True,
     'scoring_fcn':  'flcf',
@@ -88,45 +88,74 @@ def read_params(param_file):
         msg = f"'tempdir' specified in {params_file}. This parameter " + \
                "conflicts with tm_settings.txt and will be removed in " + \
                "future versions of stopgap. Use 'tempdir' from settings."
-        raise DeprecationWarning(msg)
+        raise RuntimeWarning(msg)
 
     types  = {c: _params_fields[c] for c in params.columns}
     params = params.astype(types).iloc[0]
 
-    #TODO: add some print out (after some verbosity level is introduced)
-    #TODO: inform about or drop unused parameters
+    print("\n-- Parameters:")
+    print(f"read parameters from {param_file}")
+    print(params.to_string(name=False))
 
-    return params.to_dict()
+    return params
 
 def read_settings(settings_file):
     """Read settings in case available."""
 
-    if not settings_file.exists():
-        return _settings
+    if not isinstance(settings_file, pathlib.Path):
+        settings_file = pathlib.Path(settings_file)
 
-    # read settings table and transpose to frame with columns as keys
-    settings = pd.read_table(settings_file, sep="=", header=None).T
-    settings = settings.set_axis(settings.iloc[0].values, axis='columns')
-    settings = settings.drop(0)
+    # default
+    settings = pd.Series(
+        _settings,
+        name="settings",
+        index=pd.Index(_settings.keys()),
+    )
 
-    types  = {c: type(_settings[c]) for c in settings.columns}
-    settings = settings.astype(types).iloc[0]
+    # update from settings_file
+    print("\n-- Settings:")
+    if settings_file.exists():
+        update = pd.read_csv(
+            settings_file,
+            sep="=",
+            header=None,
+            index_col=0,
+            names=["key", "val"],
+        ).val
 
-    #TODO: add some print out (after some verbosity level is introduced)
+        # process boolean fields explicitly
+        true_  = ["true", "1", "yes"]
+        false_ = ["false", "0", "no"]
+        for k in ["fourier_crop", "write_raw"]: 
+            v = update.get(k)
+            if v is None:
+                continue
+            if not v.lower() in true_ + false_:
+                msg = f"Unknow transformation from {update[v]} to boolean."
+                " Use one of {true_+false_} for {v}."
+                raise ValueError(msg)
+            update[k] = True if v.lower() in true_ else False
 
-    return _settings | settings.to_dict()
+        settings = update.combine_first(settings)
+
+        print(f"upated settings from {settings_file}")
+    else:
+        print("using default settings")
+
+    print(settings.to_string(name=False))
+
+    return settings
 
 def read_config(param_name, settings_name="tm_settings.txt"):
     """Read config files.
 
-    Read params and settings and return as single dict. params update
+    Read params and settings and return as single dict. params overrule
     settings in case.
     """
     params   = read_params(param_name)
-    settings = read_settings(
-        pathlib.Path(params["rootdir"]) / "tm_settings.txt"
-    )
-    return settings | params
+    settings = read_settings(params["rootdir"] + "/tm_settings.txt")
+
+    return params.combine_first(settings)
 
 def read_wedgelist(wedgelist_file):
     """Read wedgelist information."""

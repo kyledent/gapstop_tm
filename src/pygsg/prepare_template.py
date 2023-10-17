@@ -1,5 +1,6 @@
 """Prepare template."""
 import warnings
+import pathlib
 
 import numpy as np
 from scipy.spatial.transform import Rotation as R
@@ -60,7 +61,7 @@ def _symmetrize_volume(
 def get_template_and_mask(conf):
     """Read template and mask."""
 
-    inputs = conf["rootdir"] / conf["inputdir"]
+    inputs = pathlib.Path(conf["rootdir"]) / conf["inputdir"]
 
     tmpl = read_volume(inputs / conf["tmpl_name"])
     mask = read_volume(inputs / conf["mask_name"])
