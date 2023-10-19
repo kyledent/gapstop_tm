@@ -9,11 +9,7 @@ from pygsg.config import read_wedgelist, _wedgelist_fields
 from pygsg.config import read_angles
 from pygsg.config import read_config
 
-_test_params = """
-data_stopgap_tm_parameters
-
-loop_
-_rootdir
+_params_fields = """_rootdir
 _tomo_name
 _tomo_num
 _tomo_mask_name
@@ -34,8 +30,16 @@ _calc_exp
 _calc_ctf
 _apply_laplacian
 _noise_corr
+"""
 
- root/  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6  3  1  2  1  1  1  0  1
+_params_vals = " root/  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6.0  3.0  1.0  2.0  1  True  True  False  1.0"
+
+_test_params = f"""
+data_stopgap_tm_parameters
+
+loop_
+{_params_fields}
+{_params_vals}
 """
 
 _test_settings = """
@@ -90,9 +94,11 @@ def test_params(wdir):
 
     params = read_params(params_file)
 
-    assert len(params) == 21
-    for k,v in params.items():
-        assert  isinstance(v, _params_fields[k])
+    index_string = "_" + "\n_".join(params.index) + "\n"
+    vals_string = " " + "  ".join([str(i) for i in params.values])
+
+    assert index_string == _params_fields
+    assert vals_string == _params_vals
 
 def test_settings(wdir):
     """Test reading of settings 'key-value' file."""
@@ -104,9 +110,18 @@ def test_settings(wdir):
 
     settings = read_settings(settings_file)
 
-    assert len(settings) == 8
-    for k,v in settings.items():
-        assert isinstance(v, type(_settings[k]))
+    ref = {
+        'fourier_crop': False,
+        'inputdir': 'inputs/',
+        'outputdir': 'outputs/',
+        'scoring_fcn': 'flcf',
+        'tempdir': 'temp/',
+        'tiling': 'new',
+        'vol_ext': '.em',
+        'write_raw': False
+    }
+
+    assert settings.to_dict() == ref
 
 def test_wedgelist(wdir):
     """Test reading of wedgelist information from star-file."""

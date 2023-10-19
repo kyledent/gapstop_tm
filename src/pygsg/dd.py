@@ -258,5 +258,11 @@ def compute_tiles(conf, ntiles, tmpl):
               "['legacy', 'legacy_fix', 'new']"
         raise ValueError(msg)
 
+    print(f"\n-- Domain decomposition:")
+    print(f"method:            {conf['tiling']}")
+    print(f"full tomogram:     {tomo_size}")
+    print(f"decomposed region: {bounds[2]}")
+    print(f"tilesize:          {tilesize}")
+
     return tile_idx, tilesize
     

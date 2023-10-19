@@ -5,6 +5,7 @@ func:`template_match`.
 """
 import pathlib
 import pickle
+import time
 
 import numpy as np
 import jax
@@ -18,6 +19,7 @@ from .stopgap_parallel_tm import stopgap_parallel_tm
 from .matlab_preprocess import tmp_preprocess
 from .setup import setup
 from .util import write_volume
+from . import __version__
 
 def _write_maps_cryo_format(params, voxel_size=1.0):
     """Transform output to em or mrc format."""
@@ -86,11 +88,19 @@ def template_match(param_name, n_tiles=None, random_seed=None):
         setup during testing.
     """
 
+
     # parallel setup
     comm = pkl5.Intracomm(MPI.COMM_WORLD)
     rank = comm.Get_rank()
     size = comm.Get_size()
     n_tiles, batch_iter = _parallel_prepare_tiles(rank, comm, n_tiles)
+
+    # setup-info
+    if rank == 0:
+        print(f"pygsg: template matching (version {__version__})")
+        print("\n-- Backend:")
+        print(f"tm is running on {jax.default_backend()}")
+        print(f"tiles are batched over {jax.device_count()} device(s) per rank")
 
     # preprocessing
     if rank == 0:
@@ -118,6 +128,12 @@ def template_match(param_name, n_tiles=None, random_seed=None):
     shape   = inp["tomo_size"].astype('int')
     tmpfile = pathlib.Path(params["rootdir"], params["tempdir"], 'maps.h5')
     with h5py.File(tmpfile, 'w', driver='mpio', comm=comm) as output:
+        tiles_log = output.create_dataset(
+            'tiles_log',
+            shape=(n_tiles,),
+            dtype=np.int8,
+            fillvalue=0,
+        )
         score_out = output.create_dataset(
             'scores',
             shape=shape,
@@ -144,8 +160,11 @@ def template_match(param_name, n_tiles=None, random_seed=None):
         )
 
         # compute scores
-        for batch in batch_iter:
+        if rank == 0:
+            tic = time.time()
+            print("\n-- Computing scores...")
 
+        for batch in batch_iter:
             # dispatch score computation over batch
             scores, angles, noise, raw = stopgap_parallel_tm(
                 params,
@@ -159,6 +178,7 @@ def template_match(param_name, n_tiles=None, random_seed=None):
                 inp["pr_tmpl"],
                 batch,
             )
+
             # store results
             for i,t in enumerate(batch):
                 cs   = inp["c"]["cs"][t].astype("int")
@@ -172,6 +192,15 @@ def template_match(param_name, n_tiles=None, random_seed=None):
                 score_raw_out[bidx] = raw[i][cidx]
                 angle_out[bidx]     = angles[i][cidx]
                 noise_out[bidx]     = noise[i][cidx]
+                tiles_log[t]        = 1
+
+            if rank == 0:
+                print(f"  processed {np.sum(tiles_log[:])}/{n_tiles} tiles")
+
+        comm.Barrier()
+        if rank == 0:
+            print(f"\n Score computation took {time.time()-tic:.4g}s")
+
 
     if rank == 0:
         _write_maps_cryo_format(params, inp["pixelsize"])
