@@ -4,13 +4,18 @@ Command line interface to run template matching. See `sg_tm --help`.
 """
 
 import argparse
-from .template_match import template_match
+import importlib
 from . import __version__
 
 _descr = f"""Stopgap template matching. ({__version__})
 
 This application can be used to run stopgap template matching.
 """
+
+def _tm(params, ntiles, random_seed):
+    """Lazy-load tm only at tm-dispatch so cli can work without MPI."""
+    tm = importlib.import_module(".template_match", "pygsg")
+    tm.template_match(params, ntiles, random_seed)
 
 def sg_tm():
     """Shell entrypoint to run template matching."""
@@ -38,9 +43,4 @@ def sg_tm():
     )
 
     args = parser.parse_args()
-
-    template_match(
-        args.params,
-        args.ntiles,
-        args.random_seed,
-    )
+    _tm(args.params, args.ntiles, args.random_seed)
