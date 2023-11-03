@@ -21,7 +21,7 @@ from .setup import setup
 from .util import write_volume
 from . import __version__
 
-def _write_maps_cryo_format(params, voxel_size=1.0):
+def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0):
     """Transform output to em or mrc format."""
 
     # static parameters
@@ -31,7 +31,7 @@ def _write_maps_cryo_format(params, voxel_size=1.0):
 
     # write cryo-output from 'temporary' hdf5-storage
     fname  = "{}" + "_{}{}".format(int(params["tomo_num"]), ext)
-    with h5py.File(tmpdir.joinpath('maps.h5'), 'r') as output:
+    with h5py.File(tmpfile, 'r') as output:
         s_name = outdir.joinpath(fname.format(params["smap_name"]))
         o_name = outdir.joinpath(fname.format(params["omap_name"]))
 
@@ -126,7 +126,8 @@ def template_match(param_name, n_tiles=None, random_seed=None):
 
     # initialize output
     shape   = inp["tomo_size"].astype('int')
-    tmpfile = pathlib.Path(params["rootdir"], params["tempdir"], 'maps.h5')
+    tmpname = f"maps_{int(params['tomo_num'])}.h5"
+    tmpfile = pathlib.Path(params["rootdir"], params["tempdir"], tmpname)
     with h5py.File(tmpfile, 'w', driver='mpio', comm=comm) as output:
         tiles_log = output.create_dataset(
             'tiles_log',
@@ -203,4 +204,4 @@ def template_match(param_name, n_tiles=None, random_seed=None):
 
 
     if rank == 0:
-        _write_maps_cryo_format(params, inp["pixelsize"])
+        _write_maps_cryo_format(params, tmpfile, inp["pixelsize"])
