@@ -1,7 +1,7 @@
 """Setting up stopgap template matching."""
 import pathlib
 
-from .config import read_config, read_wedgelist, read_angles
+from .config import read_params, read_wedgelist, read_angles
 from .prepare_template import get_template_and_mask
 from .dd import compute_tiles
 from .filter import generate_filters, generate_bpf
@@ -26,7 +26,7 @@ def setup(param_name, n_tiles=None, random_seed=None):
     """
 
     # read config files
-    params    = read_config(param_name)
+    params    = read_params(param_name)
     rootdir   = pathlib.Path(params["rootdir"])
     wl_name   = rootdir / params["inputdir"] / params["wedgelist_name"]
     ang_name  = rootdir / params["inputdir"] / params["anglist_name"]
