@@ -23,5 +23,8 @@ _calc_exp
 _calc_ctf
 _apply_laplacian
 _noise_corr
+_vol_ext
+_fourier_crop
+_tiling
 
- {rootdir}  {tomo}  {tomo_num}  {tomo_mask_name}  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6  3  1  2  1  1  1  0  1
+ {rootdir}  {tomo}  {tomo_num}  {tomo_mask_name}  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6  3  1  2  1  1  1  0  1 .em 0 new

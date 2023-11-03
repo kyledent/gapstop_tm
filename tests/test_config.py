@@ -4,12 +4,14 @@ import numpy as np
 import pytest
 
 from pygsg.config import read_params, _params_fields
-from pygsg.config import read_settings, _settings
 from pygsg.config import read_wedgelist, _wedgelist_fields
 from pygsg.config import read_angles
-from pygsg.config import read_config
 
-_params_fields = """_rootdir
+_test_params = """
+data_stopgap_tm_parameters
+
+loop_
+_rootdir
 _tomo_name
 _tomo_num
 _tomo_mask_name
@@ -30,23 +32,41 @@ _calc_exp
 _calc_ctf
 _apply_laplacian
 _noise_corr
+
+  root/  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6.0  3.0  1.0  2.0  1  True  True  False  1.0
 """
 
-_params_vals = " root/  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6.0  3.0  1.0  2.0  1  True  True  False  1.0"
-
-_test_params = f"""
-data_stopgap_tm_parameters
-
-loop_
-{_params_fields}
-{_params_vals}
-"""
-
-_test_settings = """
-vol_ext=.em
-fourier_crop=false
-tiling=new
-"""
+_ref_params = {
+    'rootdir':         "root/",
+    'tempdir':         "temp/",
+    'inputdir':        "inputs/",
+    'outputdir':       "outputs/",
+    'vol_ext':         ".mrc",
+    'tomo_name':       "tomo.mrc",
+    'tomo_num':        100,
+    'tomo_mask_name':  "tomo_mask.mrc",
+    'wedgelist_name':  "wedge_list.star",
+    'tmpl_name':       "tmpl.em",
+    'mask_name':       "mask.em",
+    'symmetry':        "c1",
+    'anglist_name':    "anglist.csv",
+    'smap_name':       "scores",
+    'omap_name':       "angles",
+    'tmap_name':       "noise_corr",
+    'lp_rad':          6.0,
+    'lp_sigma':        3.0,
+    'hp_rad':          1.0,
+    'hp_sigma':        2.0,
+    'binning':         1,
+    'calc_exp':        True,
+    'calc_ctf':        True,
+    'apply_laplacian': False,
+    'noise_corr':      1.0,
+    'fourier_crop':    True,
+    'scoring_fcn':     "flcf",
+    'write_raw':       False,
+    'tiling':          "legacy_fix",
+}
 
 _test_angles="""
 45,0,90
@@ -94,34 +114,7 @@ def test_params(wdir):
 
     params = read_params(params_file)
 
-    index_string = "_" + "\n_".join(params.index) + "\n"
-    vals_string = " " + "  ".join([str(i) for i in params.values])
-
-    assert index_string == _params_fields
-    assert vals_string == _params_vals
-
-def test_settings(wdir):
-    """Test reading of settings 'key-value' file."""
-
-    # write test settings
-    settings_file = wdir / "tm_settings.txt"
-    with settings_file.open(mode="w") as fp:
-        fp.write(_test_settings)
-
-    settings = read_settings(settings_file)
-
-    ref = {
-        'fourier_crop': False,
-        'inputdir': 'inputs/',
-        'outputdir': 'outputs/',
-        'scoring_fcn': 'flcf',
-        'tempdir': 'temp/',
-        'tiling': 'new',
-        'vol_ext': '.em',
-        'write_raw': False
-    }
-
-    assert settings.to_dict() == ref
+    assert np.alltrue([params[k] == v for k,v in _ref_params.items()])
 
 def test_wedgelist(wdir):
     """Test reading of wedgelist information from star-file."""
@@ -156,22 +149,3 @@ def test_angles(wdir):
     ])
 
     assert (angles == ref).all()
-
-def test_config(wdir):
-
-    subdir = wdir / 'full-config'
-    subdir.mkdir()
-    
-    # write test params
-    params_file = subdir / "tm_params.star"
-    with params_file.open(mode="w") as fp:
-        fp.write(_test_params)
-
-    # write test settings
-    settings_file = subdir / "tm_settings.txt"
-    with settings_file.open(mode="w") as fp:
-        fp.write(_test_settings)
-
-    conf = read_config(subdir / "tm_params.star")
-
-    assert len(conf) == 29

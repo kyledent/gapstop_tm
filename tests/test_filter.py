@@ -4,7 +4,7 @@ import warnings
 
 import numpy as np
 
-from pygsg.config import read_config, read_wedgelist
+from pygsg.config import read_params, read_wedgelist
 from pygsg.prepare_template import get_template_and_mask
 from pygsg.dd import compute_tiles
 from pygsg.filter import generate_bpf
@@ -190,7 +190,7 @@ def test_filters(request, test_data_mini, genref):
 
     params      = td.path / "tm_param.star"
     n_tiles     = 5
-    conf        = read_config(params)
+    conf        = read_params(params)
     tmpl, mask  = get_template_and_mask(conf)
     conf["tiling"] = "legacy"
     c, tilesize = compute_tiles(conf, n_tiles, tmpl)
