@@ -41,14 +41,23 @@ _params_fields = {
 
 # defaults for params
 _defaults = {
-    'tempdir':      'temp/',
-    'inputdir':     'inputs/',
-    'outputdir':    'outputs/',
-    'vol_ext':      '.mrc',
-    'fourier_crop': True,
-    'scoring_fcn':  'flcf',
-    'write_raw':    False,
-    'tiling':       "legacy_fix",
+    'tempdir':         'temp/',
+    'inputdir':        'inputs/',
+    'outputdir':       'outputs/',
+    'vol_ext':         '.mrc',
+    'fourier_crop':    True,
+    'scoring_fcn':     'flcf',
+    'write_raw':       False,
+    'tiling':          "legacy_fix",
+    'smap_name':       "scores",
+    'omap_name':       "angles",
+    'tmap_name':       "noise",
+    'lp_sigma':        3.0,
+    'hp_sigma':        2.0,
+    'calc_exp':        True,
+    'calc_ctf':        True,
+    'apply_laplacian': False,
+    'noise_corr':      1.0,
 }
 
 # helpers to aggregate on wedgelist
