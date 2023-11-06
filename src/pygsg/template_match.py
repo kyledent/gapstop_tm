@@ -7,6 +7,8 @@ import pathlib
 import pickle
 import time
 import os
+import io
+import traceback
 
 import numpy as np
 import jax
@@ -127,7 +129,8 @@ def template_match(param_name, n_tiles=None, random_seed=None):
             if not outdir.exists():
                 outdir.mkdir()
         except Exception as e:
-            data = {"params": None, "inp": None, "errc": e}
+            tb = traceback.format_exc()
+            data = {"params": None, "inp": None, "errc": tb}
     else:
         data = None
     data = comm.bcast(data, root=0)
@@ -135,8 +138,8 @@ def template_match(param_name, n_tiles=None, random_seed=None):
     params, inp, errc  = data.values() #TODO: require python >= 3.7?
     if not errc == 0:
         if rank == 0:
-            msg = "Setup failed on proc 0 with the above error. Aborting ..."
-            print(errc, msg, sep="\n")
+            raise RuntimeError("Setup failed. Aborting ...") \
+                from Exception(errc)
         return 1
 
     # initialize output
