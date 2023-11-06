@@ -6,6 +6,7 @@ func:`template_match`.
 import pathlib
 import pickle
 import time
+import os
 
 import numpy as np
 import jax
@@ -21,7 +22,7 @@ from .setup import setup
 from .util import write_volume
 from . import __version__
 
-def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0):
+def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0, rmtmp=False):
     """Transform output to em or mrc format."""
 
     # static parameters
@@ -58,6 +59,12 @@ def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0):
 
             write_volume(n_name, noise, voxel_size)
             write_volume(r_name, raw, voxel_size)
+
+    if rmtmp:
+        size = int(os.stat(tmpfile).st_size/1024/1024)
+        os.remove(tmpfile)
+        print(f"removed temporary output: {tmpfile} ({size}M)")
+      
 
 def _parallel_prepare_tiles(rank, comm, n_tiles=None):
     """Distribute tiles in batches and return iterator over local batches."""
@@ -204,4 +211,4 @@ def template_match(param_name, n_tiles=None, random_seed=None):
 
 
     if rank == 0:
-        _write_maps_cryo_format(params, tmpfile, inp["pixelsize"])
+        _write_maps_cryo_format(params, tmpfile, inp["pixelsize"], True)
