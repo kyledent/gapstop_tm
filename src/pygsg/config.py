@@ -7,7 +7,6 @@ import starfile
 
 _params_fields = {
     'rootdir':         str,
-    'tempdir':         str,
     'inputdir':        str,
     'outputdir':       str,
     'vol_ext':         str,
@@ -41,7 +40,6 @@ _params_fields = {
 
 # defaults for params
 _defaults = {
-    'tempdir':         'temp/',
     'inputdir':        'inputs/',
     'outputdir':       'outputs/',
     'vol_ext':         '.mrc',

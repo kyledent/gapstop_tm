@@ -28,7 +28,6 @@ def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0, rmtmp=False):
     print("\n-- Writing cryo-maps ...")
 
     # static parameters
-    tmpdir = pathlib.Path(params["rootdir"], params["tempdir"])
     outdir = pathlib.Path(params["rootdir"], params["outputdir"])
     ext    = params["vol_ext"]
 
@@ -140,7 +139,7 @@ def template_match(param_name, n_tiles=None, random_seed=None):
     # initialize output
     shape   = inp["tomo_size"].astype('int')
     tmpname = f"maps_{int(params['tomo_num'])}.h5"
-    tmpfile = pathlib.Path(params["rootdir"], params["tempdir"], tmpname)
+    tmpfile = pathlib.Path(params["rootdir"], params["outputdir"], tmpname)
     with h5py.File(tmpfile, 'w', driver='mpio', comm=comm) as output:
         tiles_log = output.create_dataset(
             'tiles_log',

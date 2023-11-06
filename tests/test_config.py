@@ -38,7 +38,6 @@ _noise_corr
 
 _ref_params = {
     'rootdir':         "root/",
-    'tempdir':         "temp/",
     'inputdir':        "inputs/",
     'outputdir':       "outputs/",
     'vol_ext':         ".mrc",
