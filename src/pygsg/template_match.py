@@ -123,6 +123,9 @@ def template_match(param_name, n_tiles=None, random_seed=None):
                 random_seed,
             )
             data = {"params": params, "inp": inp, "errc": 0}
+            outdir = pathlib.Path(params["rootdir"], params["outputdir"])
+            if not outdir.exists():
+                outdir.mkdir()
         except Exception as e:
             data = {"params": None, "inp": None, "errc": e}
     else:
@@ -137,10 +140,10 @@ def template_match(param_name, n_tiles=None, random_seed=None):
         return 1
 
     # initialize output
-    shape   = inp["tomo_size"].astype('int')
-    tmpname = f"maps_{int(params['tomo_num'])}.h5"
-    tmpfile = pathlib.Path(params["rootdir"], params["outputdir"], tmpname)
+    outdir  = pathlib.Path(params["rootdir"], params["outputdir"])
+    tmpfile = outdir / f"maps_{int(params['tomo_num'])}.h5"
     with h5py.File(tmpfile, 'w', driver='mpio', comm=comm) as output:
+        shape   = inp["tomo_size"].astype('int')
         tiles_log = output.create_dataset(
             'tiles_log',
             shape=(n_tiles,),
