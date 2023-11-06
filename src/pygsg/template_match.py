@@ -6,6 +6,7 @@ func:`template_match`.
 import pathlib
 import pickle
 import time
+import os
 
 import numpy as np
 import jax
@@ -21,8 +22,10 @@ from .setup import setup
 from .util import write_volume
 from . import __version__
 
-def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0):
+def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0, rmtmp=False):
     """Transform output to em or mrc format."""
+
+    print("\n-- Writing cryo-maps ...")
 
     # static parameters
     tmpdir = pathlib.Path(params["rootdir"], params["tempdir"])
@@ -48,6 +51,8 @@ def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0):
 
         write_volume(s_name, scores, voxel_size)
         write_volume(o_name, angles, voxel_size)
+        print(f"  {'/'.join(s_name.parts[-2:])}")
+        print(f"  {'/'.join(o_name.parts[-2:])}")
 
         if params["write_raw"] and params["noise_corr"]:
             n_name = outdir.joinpath(fname.format("noise_" + params["smap_name"]))
@@ -58,6 +63,14 @@ def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0):
 
             write_volume(n_name, noise, voxel_size)
             write_volume(r_name, raw, voxel_size)
+            print(f"  {'/'.join(n_name.parts[-2:])}")
+            print(f"  {'/'.join(r_name.parts[-2:])}")
+
+    if rmtmp:
+        size = int(os.stat(tmpfile).st_size/1024/1024)
+        os.remove(tmpfile)
+        print(f"Cleaning up temporary output: {tmpfile} ({size}M)")
+      
 
 def _parallel_prepare_tiles(rank, comm, n_tiles=None):
     """Distribute tiles in batches and return iterator over local batches."""
@@ -204,4 +217,4 @@ def template_match(param_name, n_tiles=None, random_seed=None):
 
 
     if rank == 0:
-        _write_maps_cryo_format(params, tmpfile, inp["pixelsize"])
+        _write_maps_cryo_format(params, tmpfile, inp["pixelsize"], True)
