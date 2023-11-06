@@ -31,7 +31,7 @@ def write_volume(fname, vol, voxel_size=1):
     elif ext in [".mrc", ".rec"]:
         mrcfile.write(fname, vol, voxel_size=voxel_size, overwrite=True)
     else:
-        raise ValueError("Uknown file format: {}".format(ext))
+        raise ValueError("Unknown file format: {}".format(ext))
 
 def tomo_size_from_mrc(fname):
     """Get tomogram size from mrcfile."""

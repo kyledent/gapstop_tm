@@ -25,6 +25,8 @@ from . import __version__
 def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0, rmtmp=False):
     """Transform output to em or mrc format."""
 
+    print("\n-- Writing cryo-maps ...")
+
     # static parameters
     tmpdir = pathlib.Path(params["rootdir"], params["tempdir"])
     outdir = pathlib.Path(params["rootdir"], params["outputdir"])
@@ -49,6 +51,8 @@ def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0, rmtmp=False):
 
         write_volume(s_name, scores, voxel_size)
         write_volume(o_name, angles, voxel_size)
+        print(f"  {'/'.join(s_name.parts[-2:])}")
+        print(f"  {'/'.join(o_name.parts[-2:])}")
 
         if params["write_raw"] and params["noise_corr"]:
             n_name = outdir.joinpath(fname.format("noise_" + params["smap_name"]))
@@ -59,11 +63,13 @@ def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0, rmtmp=False):
 
             write_volume(n_name, noise, voxel_size)
             write_volume(r_name, raw, voxel_size)
+            print(f"  {'/'.join(n_name.parts[-2:])}")
+            print(f"  {'/'.join(r_name.parts[-2:])}")
 
     if rmtmp:
         size = int(os.stat(tmpfile).st_size/1024/1024)
         os.remove(tmpfile)
-        print(f"removed temporary output: {tmpfile} ({size}M)")
+        print(f"Cleaning up temporary output: {tmpfile} ({size}M)")
       
 
 def _parallel_prepare_tiles(rank, comm, n_tiles=None):
