@@ -27,11 +27,8 @@ def setup(param_name, n_tiles=None, random_seed=None):
 
     # read config files
     params    = read_params(param_name)
-    rootdir   = pathlib.Path(params["rootdir"])
-    wl_name   = rootdir / params["inputdir"] / params["wedgelist_name"]
-    ang_name  = rootdir / params["inputdir"] / params["anglist_name"]
-    wedgelist = read_wedgelist(wl_name)
-    angles    = read_angles(ang_name)
+    wedgelist = read_wedgelist(params["wedgelist_name"])
+    angles    = read_angles(params["anglist_name"])
 
     pixelsize = (wedgelist.loc[params["tomo_num"]]["pixelsize"]
                  * params["binning"])

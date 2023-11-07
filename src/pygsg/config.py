@@ -7,7 +7,6 @@ import starfile
 
 _params_fields = {
     'rootdir':         str,
-    'inputdir':        str,
     'outputdir':       str,
     'vol_ext':         str,
     'tmpl':            str,
@@ -40,7 +39,6 @@ _params_fields = {
 
 # defaults for params
 _defaults = {
-    'inputdir':        'inputs/',
     'outputdir':       'outputs/',
     'vol_ext':         '.mrc',
     'fourier_crop':    True,
@@ -89,6 +87,39 @@ _wedgelist_fields = {
     'cs':            (float, _unique),
 }
 
+def _anchor_paths(params):
+    """Anchor paths either absolute or relative to rootdir."""
+    path_vars = [
+        'outputdir',
+        'tmpl',
+        'tomo_name',
+        'tomo_mask_name',
+        'wedgelist_name',
+        'tmpl_name',
+        'mask_name',
+        'anglist_name',
+        'tilelist_name',
+    ]
+
+    # first resolve root itself (in case relative)
+    _resolve = lambda x: str(pathlib.Path(x).resolve())
+    params["rootdir"] = params["rootdir"].apply(_resolve)
+
+    def _root_anchor(root, path):
+        p = pathlib.Path(path)
+        r = pathlib.Path(root)
+        if not p.is_absolute():
+            p = r / p
+        return str(p.resolve())
+
+    eff_path_vars = params.columns.intersection(path_vars)
+    for pv in eff_path_vars:
+        params[pv] = params.apply(
+            lambda x: _root_anchor(x.rootdir, x[pv]), axis=1
+        )
+
+    return params
+
 def read_params(param_file):
     """Read parameters from star-file."""
 
@@ -106,12 +137,18 @@ def read_params(param_file):
     params = params.fillna(_defaults)
     params = params.dropna(axis=1)
 
+    # anchor path-like parameters
+    params = _anchor_paths(params)
+
     # TODO: remove once multiline support is added
     params = params.iloc[0]
 
+    colwidth_bak = pd.options.display.max_colwidth
+    pd.options.display.max_colwidth = 300
     print("\n-- Parameters:")
     print(f"read parameters from {param_file}")
     print(params.to_string())
+    pd.options.display.max_colwidth = colwidth_bak
 
     return params
 
