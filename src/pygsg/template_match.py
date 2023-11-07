@@ -19,7 +19,6 @@ import mrcfile
 import emfile
 
 from .stopgap_parallel_tm import stopgap_parallel_tm
-from .matlab_preprocess import tmp_preprocess
 from .setup import setup
 from .util import write_volume
 from .log import logrotate
