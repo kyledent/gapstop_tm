@@ -1,4 +1,0 @@
-# include matlab sources
-include src/pygsg/matlab/*.m
-include src/pygsg/matlab/*.c
-include src/pygsg/matlab/*.h
