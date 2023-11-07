@@ -61,10 +61,8 @@ def _symmetrize_volume(
 def get_template_and_mask(conf):
     """Read template and mask."""
 
-    inputs = pathlib.Path(conf["rootdir"]) / conf["inputdir"]
-
-    tmpl = read_volume(inputs / conf["tmpl_name"])
-    mask = read_volume(inputs / conf["mask_name"])
+    tmpl = read_volume(conf["tmpl_name"])
+    mask = read_volume(conf["mask_name"])
 
     if not len(np.unique(tmpl.shape)) == 1:
         msg = "template must have equal dimensions; instead is {tmpl.shape}"

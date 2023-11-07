@@ -1,4 +1,5 @@
 import pathlib 
+import ast
 
 import numpy as np
 import pytest
@@ -33,39 +34,38 @@ _calc_ctf
 _apply_laplacian
 _noise_corr
 
-  root/  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6.0  3.0  1.0  2.0  1  True  True  False  1.0
+  {root}  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6.0  3.0  1.0  2.0  1  True  True  False  1.0
 """
 
-_ref_params = {
-    'rootdir':         "root/",
-    'inputdir':        "inputs/",
-    'outputdir':       "outputs/",
-    'vol_ext':         ".mrc",
-    'tomo_name':       "tomo.mrc",
-    'tomo_num':        100,
-    'tomo_mask_name':  "tomo_mask.mrc",
-    'wedgelist_name':  "wedge_list.star",
-    'tmpl_name':       "tmpl.em",
-    'mask_name':       "mask.em",
-    'symmetry':        "c1",
-    'anglist_name':    "anglist.csv",
-    'smap_name':       "scores",
-    'omap_name':       "angles",
-    'tmap_name':       "noise_corr",
-    'lp_rad':          6.0,
-    'lp_sigma':        3.0,
-    'hp_rad':          1.0,
-    'hp_sigma':        2.0,
-    'binning':         1,
-    'calc_exp':        True,
-    'calc_ctf':        True,
-    'apply_laplacian': False,
-    'noise_corr':      1.0,
-    'fourier_crop':    True,
-    'scoring_fcn':     "flcf",
-    'write_raw':       False,
-    'tiling':          "legacy_fix",
-}
+_ref_params = "{{"\
+"'rootdir':         '{root}',"\
+"'outputdir':       '{root}/outputs',"\
+"'vol_ext':         '.mrc',"\
+"'tomo_name':       '{root}/tomo.mrc',"\
+"'tomo_num':        100,"\
+"'tomo_mask_name':  '{root}/tomo_mask.mrc',"\
+"'wedgelist_name':  '{root}/wedge_list.star',"\
+"'tmpl_name':       '{root}/tmpl.em',"\
+"'mask_name':       '{root}/mask.em',"\
+"'symmetry':        'c1',"\
+"'anglist_name':    '{root}/anglist.csv',"\
+"'smap_name':       'scores',"\
+"'omap_name':       'angles',"\
+"'tmap_name':       'noise_corr',"\
+"'lp_rad':          6.0,"\
+"'lp_sigma':        3.0,"\
+"'hp_rad':          1.0,"\
+"'hp_sigma':        2.0,"\
+"'binning':         1,"\
+"'calc_exp':        True,"\
+"'calc_ctf':        True,"\
+"'apply_laplacian': False,"\
+"'noise_corr':      1.0,"\
+"'fourier_crop':    True,"\
+"'scoring_fcn':     'flcf',"\
+"'write_raw':       False,"\
+"'tiling':          'legacy_fix',"\
+"}}"
 
 _test_angles="""
 45,0,90
@@ -109,11 +109,13 @@ def test_params(wdir):
     # write test params
     params_file = wdir / "tm_params.star"
     with params_file.open(mode="w") as fp:
-        fp.write(_test_params)
+        fp.write(_test_params.format(root=str(wdir)))
 
     params = read_params(params_file)
+    ref    = ast.literal_eval(_ref_params.format(root=str(wdir)))
+    print(ref)
 
-    assert np.alltrue([params[k] == v for k,v in _ref_params.items()])
+    assert np.alltrue([params[k] == v for k,v in ref.items()])
 
 def test_wedgelist(wdir):
     """Test reading of wedgelist information from star-file."""

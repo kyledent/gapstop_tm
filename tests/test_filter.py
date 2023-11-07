@@ -196,7 +196,7 @@ def test_filters(request, test_data_mini, genref):
     c, tilesize = compute_tiles(conf, n_tiles, tmpl)
 
     wl = read_wedgelist(
-        td.path / conf["inputdir"] / conf["wedgelist_name"]
+        td.path / conf["wedgelist_name"]
     )
 
     tmplbpf, tilebpf   = generate_bpf([tmpl.shape, tilesize], conf)
