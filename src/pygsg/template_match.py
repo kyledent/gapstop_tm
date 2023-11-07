@@ -22,6 +22,7 @@ from .stopgap_parallel_tm import stopgap_parallel_tm
 from .matlab_preprocess import tmp_preprocess
 from .setup import setup
 from .util import write_volume
+from .log import logrotate
 from . import __version__
 
 def _write_maps_cryo_format(params, tmpfile, voxel_size=1.0, rmtmp=False):
@@ -111,6 +112,7 @@ def template_match(param_name, n_tiles=None, random_seed=None):
 
     # setup-info
     if rank == 0:
+        logrotate(pathlib.Path(param_name).with_suffix('.log'))
         print(f"pygsg: template matching (version {__version__})")
         print("\n-- Backend:")
         print(f"tm is running on {jax.default_backend()}")
@@ -119,11 +121,7 @@ def template_match(param_name, n_tiles=None, random_seed=None):
     # preprocessing
     if rank == 0:
         try:
-            params, inp = setup(
-                param_name,
-                n_tiles,
-                random_seed,
-            )
+            params, inp = setup(param_name, n_tiles, random_seed)
             data = {"params": params, "inp": inp, "errc": 0}
             outdir = pathlib.Path(params["rootdir"], params["outputdir"])
             if not outdir.exists():
