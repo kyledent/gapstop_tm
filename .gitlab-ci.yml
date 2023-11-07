@@ -17,10 +17,7 @@ tests:
   script:
     - module load gcc/12 anaconda/3/2023.03 git
       openmpi/4 h5py-mpi/3.8
-    - python -m venv --system-site-packages venv
-    - source venv/bin/activate
-    - pip install -U pip
-    - pip install "jax[cpu]"
-    - pip install --force-reinstall pytest
-    - pip install -v .[tests]
+    - export PATH=$PATH:/root/.local/bin
+    - pip install -U --user pip
+    - pip install -v --user .[tests]
     - pytest -v tests/

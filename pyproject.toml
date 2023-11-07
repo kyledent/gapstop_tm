@@ -17,7 +17,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-tests = ["pytest>=7.1"]
+tests = ["pytest>=7.1", "jax[cpu]>=0.4.13"]
+cpu   = ["jax[cpu]>=0.4.13"]
 
 [project.scripts]
 sg_tm = "pygsg.cli:sg_tm"
