@@ -131,7 +131,7 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
 
     # setup-info
     if rank == 0:
-        print(f"pygsg: template matching (version {__version__})")
+        print(f"gapstop: template matching (version {__version__})")
         print("\n-- Backend:")
         print(f"tm is running on {jax.default_backend()}")
         print(f"tiles are batched over {jax.device_count()} device(s) per rank")

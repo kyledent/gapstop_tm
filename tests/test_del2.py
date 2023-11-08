@@ -1,6 +1,6 @@
 import numpy as np
 
-from pygsg.del2 import del2
+from gapstop.del2 import del2
 
 def test_del2():
     """Test action of the discrete Laplace operator."""

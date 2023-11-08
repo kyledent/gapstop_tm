@@ -1,4 +1,4 @@
-# Stopgap python
+# Gapstop
 
 Port of the stopgap-matlab to python.
 
@@ -13,12 +13,12 @@ Consider installation with `--user` or using a virtual environment.
 
 ## Usage
 
-See `sg_tm --help` for a short help message.
+See `gapstop --help` for a short help message.
 
 Run template matching:
 
 ```bash
-sg_tm [-n <num_tiles>] [--random-seed <random_seed>] param_name
+gapstop [-n <num_tiles>] [--random-seed <random_seed>] param_name
 ```
 
 The selection of the `-n` parameter currently is not handled in a robust

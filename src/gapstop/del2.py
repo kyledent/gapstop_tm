@@ -6,7 +6,7 @@ import warnings
 import jax.numpy as jnp
 from jax import jit
 
-msg = "pygsg.del2 implements matlab's del2 behaviour of scaling the " + \
+msg = "gapstop.del2 implements matlab's del2 behaviour of scaling the " + \
       "result by 1/4 for ndim <= 2 and by 1/(2*ndim) for ndim > 2."
 
 

@@ -2,7 +2,7 @@ import numpy as np
 import mrcfile
 import pytest
 
-from pygsg.read_tm_tiles import read_tm_tiles
+from gapstop.read_tm_tiles import read_tm_tiles
 
 @pytest.fixture(scope="module")
 def mrc_file(tmp_path_factory):

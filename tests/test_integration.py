@@ -6,13 +6,13 @@ import emfile
 
 import pytest
 
-def test_pygsg(test_data):
+def test_gapstop(test_data):
 
     wdir  = test_data.path
     specs = test_data.specs
     params = wdir / "tm_param.star"
     
-    cmd = ["sg_tm", str(params)]
+    cmd = ["gapstop", str(params)]
 
     r = subprocess.run(
         cmd,
