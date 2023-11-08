@@ -1,7 +1,7 @@
 """Setting up stopgap template matching."""
 import pathlib
 
-from .config import read_params, read_wedgelist, read_angles
+from .config import read_wedgelist, read_angles
 from .prepare_template import get_template_and_mask
 from .dd import compute_tiles
 from .filter import generate_filters, generate_bpf
@@ -9,24 +9,19 @@ from .pr import init_phase_randomization
 from .util import tomo_size_from_mrc
 
 
-def setup(param_name, n_tiles=None, random_seed=None):
-    """Setup data structures to run template matching.
+def setup(params, n_tiles=None, random_seed=None):
+    """Setup data structures to run a single instance of template matching.
     
     Parameters
     ----------
-    param_name: pathlib.Path or str
-        path to the input parameters star-file.
+    params: pandas.Series or dict-like
+        a single row from the parameters starfile.
     n_tiles: int
-        Number of tiles the tomogram is decomposed into.
-    random_seed: str (optional)
-        Filename containing a random seed used for deterministic simulation
-        setup during testing.
-    legacy_tiles: Bool (optional)
-        Tiling consistent with legacy matlab code
+        number of tiles the tomogram is decomposed into.
+    random_seed: int (optional)
+        random seed used for deterministic simulation setup during testing.
     """
-
     # read config files
-    params    = read_params(param_name)
     wedgelist = read_wedgelist(params["wedgelist_name"])
     angles    = read_angles(params["anglist_name"])
 
@@ -61,4 +56,4 @@ def setup(param_name, n_tiles=None, random_seed=None):
         "tomo_size": tomo_size_from_mrc(params["tomo_name"]),
     }
 
-    return params, out
+    return out

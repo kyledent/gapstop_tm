@@ -35,6 +35,7 @@ _apply_laplacian
 _noise_corr
 
   {root}  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6.0  3.0  1.0  2.0  1  True  True  False  1.0
+  {root}  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6.0  3.0  1.0  2.0  1  True  True  False  1.0
 """
 
 _ref_params = "{{"\
@@ -113,9 +114,10 @@ def test_params(wdir):
 
     params = read_params(params_file)
     ref    = ast.literal_eval(_ref_params.format(root=str(wdir)))
-    print(ref)
 
-    assert np.alltrue([params[k] == v for k,v in ref.items()])
+    assert len(params) == 2
+    for i, row in params.iterrows():
+        assert np.alltrue([row[k] == v for k,v in ref.items()])
 
 def test_wedgelist(wdir):
     """Test reading of wedgelist information from star-file."""

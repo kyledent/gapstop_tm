@@ -24,8 +24,8 @@ def test_pygsg(test_data):
     # skip check returncode due to some messages from OpenMPI and jax in stderr
     assert r.returncode == 0
 
-    scores = emfile.read(wdir / "outputs" / "scores_10.em")[1]
-    angles = emfile.read(wdir / "outputs" / "angles_10.em")[1]
+    scores = emfile.read(wdir / "outputs" / "scores_0_10.em")[1]
+    angles = emfile.read(wdir / "outputs" / "angles_0_10.em")[1]
 
     ref_coords  = np.array(specs["part_coords"])
     ref_angles  = np.array(specs["part_angles"])
