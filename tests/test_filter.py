@@ -190,7 +190,7 @@ def test_filters(request, test_data_mini, genref):
 
     params      = td.path / "tm_param.star"
     n_tiles     = 5
-    conf        = read_params(params)
+    conf        = read_params(params).iloc[0]
     tmpl, mask  = get_template_and_mask(conf)
     conf["tiling"] = "legacy"
     c, tilesize = compute_tiles(conf, n_tiles, tmpl)

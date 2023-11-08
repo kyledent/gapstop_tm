@@ -124,10 +124,6 @@ def read_params(param_file):
     """Read parameters from star-file."""
 
     params = starfile.read(param_file)
-    n = len(params)
-    if not n == 1:
-        msg = f"params must be unique but have length {n}"
-        raise ValueError(msg)
 
     types  = {c: _params_fields[c] for c in params.columns}
     params = params.astype(types)
@@ -139,16 +135,6 @@ def read_params(param_file):
 
     # anchor path-like parameters
     params = _anchor_paths(params)
-
-    # TODO: remove once multiline support is added
-    params = params.iloc[0]
-
-    colwidth_bak = pd.options.display.max_colwidth
-    pd.options.display.max_colwidth = 300
-    print("\n-- Parameters:")
-    print(f"read parameters from {param_file}")
-    print(params.to_string())
-    pd.options.display.max_colwidth = colwidth_bak
 
     return params
 
