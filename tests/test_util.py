@@ -5,7 +5,7 @@ import pytest
 import mrcfile
 import emfile
 
-from pygsg.util import read_volume, write_volume
+from gapstop.util import read_volume, write_volume
 
 _vol = np.random.randn(2,3,4).astype(np.float32)
 

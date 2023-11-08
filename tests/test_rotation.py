@@ -2,7 +2,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as R
 from scipy.ndimage import map_coordinates
 
-from pygsg.rotation import rotate_volume, rotate_image
+from gapstop.rotation import rotate_volume, rotate_image
 
 # swap coordinates to index correctly according to mrc's standard cs
 cs_swap    = [2,1,0]

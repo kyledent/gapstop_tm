@@ -1,7 +1,7 @@
 import numpy as np
 
-from pygsg.filter.bandpass import generate_bpf
-from pygsg.pr import init_phase_randomization
+from gapstop.filter.bandpass import generate_bpf
+from gapstop.pr import init_phase_randomization
 
 
 def test_pr():

@@ -8,7 +8,7 @@ import yaml
 import emfile
 import mrcfile
 
-from pygsg.rotation import rotate_volume
+from gapstop.rotation import rotate_volume
 
 import pytest
 

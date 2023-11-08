@@ -4,14 +4,14 @@ import warnings
 
 import numpy as np
 
-from pygsg.config import read_params, read_wedgelist
-from pygsg.prepare_template import get_template_and_mask
-from pygsg.dd import compute_tiles
-from pygsg.filter import generate_bpf
-from pygsg.filter import generate_filters
-from pygsg.filter._wedgemask import generate_wedgemask_slices
-from pygsg.filter._exposure import generate_exposure
-from pygsg.filter._ctf import generate_ctf
+from gapstop.config import read_params, read_wedgelist
+from gapstop.prepare_template import get_template_and_mask
+from gapstop.dd import compute_tiles
+from gapstop.filter import generate_bpf
+from gapstop.filter import generate_filters
+from gapstop.filter._wedgemask import generate_wedgemask_slices
+from gapstop.filter._exposure import generate_exposure
+from gapstop.filter._ctf import generate_ctf
 
 
 class RefData:
