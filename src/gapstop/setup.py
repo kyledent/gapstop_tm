@@ -23,7 +23,7 @@ def setup(params, n_tiles=None, random_seed=None):
     """
     # read config files
     wedgelist = read_wedgelist(params["wedgelist_name"])
-    angles    = read_angles(params["anglist_name"])
+    angles    = read_angles(params["anglist_name"], params["anglist_order"])
 
     pixelsize = (wedgelist.loc[params["tomo_num"]]["pixelsize"]
                  * params["binning"])

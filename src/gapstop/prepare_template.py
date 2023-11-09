@@ -46,7 +46,6 @@ def _symmetrize_volume(
         sym_group *= R.from_euler("zxz", init_euler, degrees=True)
 
     angles = sym_group.as_euler("zxz", degrees=True)
-    angles = angles[:,[0,2,1]]
 
     sym_vol = _sum_rotations(vol, angles, center, binary)
 
