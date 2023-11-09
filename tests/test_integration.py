@@ -12,7 +12,7 @@ def test_gapstop(test_data):
     specs = test_data.specs
     params = wdir / "tm_param.star"
     
-    cmd = ["gapstop", str(params)]
+    cmd = ["gapstop", "run_tm", str(params)]
 
     r = subprocess.run(
         cmd,

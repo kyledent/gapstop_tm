@@ -1,5 +1,6 @@
 """pygssg common utils."""
 import pathlib
+import regex
 
 import mrcfile
 import emfile
@@ -41,7 +42,7 @@ def tomo_size_from_mrc(fname):
         tomo_size = np.array(mrc.header[["nz", "ny", "nx"]].tolist())
     return tomo_size
 
-def batch_params(tomo_list, template_name):
+def batch_params(tomo_list, template_name, outfile=None):
     """Create multiline input parameters from template."""
     nums = np.loadtxt(tomo_list, dtype=int)
     if not nums.ndim == 1:
@@ -57,28 +58,43 @@ def batch_params(tomo_list, template_name):
         msg = "Wrong number of lines in batch-template. Must be 1."
         raise ValueError(msg)
 
-    tok = "XXXXX"
+    # find token
+    name  = template.loc[0, "tomo_name"]
+    token = regex.findall("\$[xX]+", name)
 
-    name_templ = template.loc[0, "tomo_name"]
-    if name_templ.find(tok) == -1:
-        msg = f"Template must contain '{tok}' placeholder in tomo_name."
+    if len(token) == 0:
+        msg = "Impossible to identify token in tomo-name-template."
+        raise ValueError(msg)
+
+    utoken = np.unique(token)
+    if not len(utoken) == 1:
+        msg = "Token with different lengths found in template."
+        raise ValueError(msg)
+
+    tok = utoken[0]
+
+    if len(tok) < len(str(max(nums))):
+        msg = "Misspecified tomo-name-template. " \
+              "Token is shorter than maximum tomo-num."
         raise ValueError(msg)
 
     out = pd.DataFrame()
     for i,tn in enumerate(nums):
-        out = out.append(template, ignore_index=True)
+        out  = out.append(template, ignore_index=True)
+        fill = f"{tn:0>{len(tok)-1}d}"
         out.loc[i, ["tomo_name", "tomo_num"]] = (
-            name_templ.replace(tok, str(tn)),
+            name.replace(tok, fill),
             tn
         )
 
-    out_name = pathlib.Path(template_name)
-    out_name = out_name.with_suffix(f".batch{out_name.suffix}")
-    starfile.write(out, out_name)
+    if outfile is None:
+        outfile = pathlib.Path(template_name)
+        outfile = out_name.with_suffix(f".batch{outfile.suffix}")
+    starfile.write(out, outfile)
 
-    print(f"Created multiline parameters: {out_name}")
+    print(f"Created multiline parameters: {outfile}")
 
-    return out_name
+    return outfile
         
 
 
