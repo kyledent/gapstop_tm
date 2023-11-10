@@ -81,12 +81,14 @@ def sg_tm():
              "The parameter 'tomo_name' must contain one or more unique " + \
              " replacement tokens that can be found by the regex '\$[xX]+' " + \
              " i.e., a sequence of 'x' or 'X' preceded by '$'",
+        required=True,
     )
     batch.add_argument(
         "-b",
         "--batch",
         help="path to input tomo-list. Must be a file with a sequence of " + \
              "tomogram numbers that can be read with numpy.loadtxt.",
+        required=True,
     )
     batch.add_argument(
         "-o",
@@ -106,6 +108,7 @@ def sg_tm():
         "-o",
         "--output",
         help="path to output parameters star-file.",
+        required=True,
     )
     config.set_defaults(func=_config)
 
