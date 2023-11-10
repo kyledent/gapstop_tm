@@ -8,6 +8,7 @@ import importlib
 
 from . import __version__
 from .util import batch_params
+from .config import write_defaults
 
 _descr = f"""Stopgap template matching. ({__version__})
 
@@ -22,6 +23,10 @@ def _tm(args):
 def _batch_params(args):
     """Create multiline params from tomo-batch."""
     batch_params(args.batch, args.template, args.output)
+
+def _config(args):
+    """Write parameter file with defauls."""
+    write_defaults(args.output)
 
 def sg_tm():
     """Shell entrypoint to run template matching."""
@@ -89,6 +94,20 @@ def sg_tm():
         help="(optional) output file; default: <template-name>.batch.<suffix>",
     )
     batch.set_defaults(func=_batch_params)
+
+    # show config
+    config_descr = "Create template parameter file with defaults."
+    config = subparsers.add_parser(
+        "config",
+        description=config_descr,
+        help="create template parameter file."
+    )
+    config.add_argument(
+        "-o",
+        "--output",
+        help="path to output parameters star-file.",
+    )
+    config.set_defaults(func=_config)
 
     args = parser.parse_args()
     args.func(args)
