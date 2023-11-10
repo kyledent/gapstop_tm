@@ -2,11 +2,12 @@ import pathlib
 import ast
 
 import numpy as np
+import starfile
 import pytest
 
 from gapstop.config import read_params, _params_fields
 from gapstop.config import read_wedgelist, _wedgelist_fields
-from gapstop.config import read_angles
+from gapstop.config import read_angles, write_defaults, _defaults
 
 _test_params = """
 data_stopgap_tm_parameters
@@ -152,3 +153,15 @@ def test_angles(wdir):
     ])
 
     assert (angles == ref).all()
+
+def test_defaults(tmp_path):
+    """Test writing of defaults."""
+
+    outfile = tmp_path / "foo.star"
+    write_defaults(outfile)
+
+    defaults = starfile.read(outfile)
+
+    # check defaults
+    for k,v in _defaults.items():
+        assert defaults.loc[0,k] == v
