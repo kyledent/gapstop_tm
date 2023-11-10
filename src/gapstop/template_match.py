@@ -154,7 +154,7 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
         data = None
     data = comm.bcast(data, root=0)
 
-    inp, errc = data.values() #TODO: require python >= 3.7?
+    inp, errc = data.values()
     if not errc == 0:
         if rank == 0:
             msg = f"Setup failed for row {idx}. Skipping ..."
