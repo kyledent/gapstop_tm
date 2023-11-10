@@ -20,17 +20,13 @@ def _interpolate(arr, x, order=1, extrapolate='fill_zero'):
 
     return iarr.reshape(arr.shape)
 
-def rot3(image, euler, center, legacy=True, extrapolate='fill_zero'):
+def rot3(image, euler, center, extrapolate='fill_zero'):
     """Rotate image around 'center' by (zxz-extrinsic) euler-angles 'euler'.
 
     For the rotations, this function assumes the coordinate system to be
     mapped to the shape of 'image' as 'image.shape <-> (z,y,x). This is
     consistent with the mrc standard's default specification and also
     how mrcfile understands arrays.
-
-    If 'legacy' is set to 'True, this function is compatible with
-    matlab-stopgap's (tom_rotate.c's) swap of euler angles. Otherwise
-    euler angles are handled in phi,theta,psi-order.
     """
 
     #TODO: check for proper center.shape here.
@@ -48,10 +44,7 @@ def rot3(image, euler, center, legacy=True, extrapolate='fill_zero'):
     #N = ReferenceFrame('N')
     #B.orient_space_fixed(N, (phi, theta, psi), 'zxz')
     #N.dcm(B)
-    if legacy:
-        phi = 0; psi = 1; theta = 2
-    else:
-        phi = 0; theta = 1; psi = 2
+    phi = 0; theta = 1; psi = 2
     rm = np.array([
         [
          cos[psi]*cos[phi] - cos[theta]*sin[psi]*sin[phi],
@@ -104,7 +97,7 @@ def rot2(image, alpha, center, extrapolate='fill_zero'):
 
     return _interpolate(image, rgrid, order=1, extrapolate=extrapolate)
 
-def rotate_volume(vol, euler, center=None, legacy=True, extrapolate='fill_zero'):
+def rotate_volume(vol, euler, center=None, extrapolate='fill_zero'):
     """Convenience wrapper around rot3 to mimick matlab interface.
 
     'extrapolate' allows two options:
@@ -118,7 +111,7 @@ def rotate_volume(vol, euler, center=None, legacy=True, extrapolate='fill_zero')
     if center is None:
         center = np.floor(np.array(vol.shape) / 2)
 
-    return rot3(vol, euler, center, legacy, extrapolate)
+    return rot3(vol, euler, center, extrapolate)
 
 def rotate_image(img, alpha, center=None, extrapolate='fill_zero'):
     """Convenience wrapper around rot2 to mimick matlab interface."""

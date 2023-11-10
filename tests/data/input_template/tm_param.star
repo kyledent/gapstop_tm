@@ -11,6 +11,7 @@ _tmpl_name
 _mask_name
 _symmetry
 _anglist_name
+_anglist_order
 _smap_name
 _omap_name
 _tmap_name
@@ -27,4 +28,4 @@ _vol_ext
 _fourier_crop
 _tiling
 
- {rootdir}  {tomo}  {tomo_num}  {tomo_mask_name}  inputs/wedge_list.star  inputs/tmpl.em  inputs/mask.em  c1  inputs/anglist.csv  scores  angles  noise_corr  6  3  1  2  1  1  1  0  1 .em 0 new
+ {rootdir}  {tomo}  {tomo_num}  {tomo_mask_name}  inputs/wedge_list.star  inputs/tmpl.em  inputs/mask.em  c1  inputs/anglist.csv  zzx scores  angles  noise_corr  6  3  1  2  1  1  1  0  1 .em 0 new

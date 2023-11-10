@@ -18,6 +18,7 @@ _params_fields = {
     'mask_name':       str,
     'symmetry':        str,
     'anglist_name':    str,
+    'anglist_order':   str,
     'tilelist_name':   str,
     'smap_name':       str,
     'omap_name':       str,
@@ -54,6 +55,7 @@ _defaults = {
     'calc_ctf':        True,
     'apply_laplacian': False,
     'noise_corr':      1.0,
+    'anglist_order':  'zxz',
 }
 
 # helpers to aggregate on wedgelist
@@ -176,6 +178,13 @@ def read_wedgelist(wedgelist_file):
 
     return wl_groups.agg(agg).drop(labels="tomo_num", axis=1)
 
-def read_angles(angles_file):
+def read_angles(angles_file, order='zxz'):
     """Read angles information."""
-    return np.loadtxt(angles_file, delimiter=",", usecols=[0,1,2])
+    if order == 'zxz':
+        cols = [0,1,2]
+    elif order == 'zzx':
+        cols = [0,2,1]
+    else:
+        msg = "Unknown '_angle_order'; Possible values are 'zxz' or 'zzx'";
+        raise ValueError(msg)
+    return np.loadtxt(angles_file, delimiter=",", usecols=cols)

@@ -6,9 +6,6 @@ from gapstop.rotation import rotate_volume, rotate_image
 
 # swap coordinates to index correctly according to mrc's standard cs
 cs_swap    = [2,1,0]
-# swap euler angles due to stopgaps phi-psi-theta definition
-# more standard (e.g. scipy) is phi-theta-psi. Thus:
-angle_swap = [0,2,1]
 
 def test_rot3():
     """Test 3d rotations by euler angles."""
@@ -40,7 +37,7 @@ def test_rot3():
 
     for rv in rot_vecs:
         rot    = R.from_rotvec(rv)
-        angles = rot.as_euler('zxz', degrees=True)[angle_swap]
+        angles = rot.as_euler('zxz', degrees=True)
         rvol   = rotate_volume(vol, angles)
 
         rprobe = (rot.apply(probe[cs_swap]-center) + center)[cs_swap]
@@ -55,7 +52,7 @@ def test_rot2():
 
     for a in [10,30,45,90,130,180]:
         rimg = rotate_image(img, a)
-        rvol = rotate_volume(img[np.newaxis], np.array([0,0,a]), legacy=False)
+        rvol = rotate_volume(img[np.newaxis], np.array([0,0,a]))
 
         assert np.allclose(rimg, rvol[0])
 

@@ -9,6 +9,7 @@ import emfile
 import mrcfile
 
 from gapstop.rotation import rotate_volume
+from gapstop.config import read_angles
 
 import pytest
 
@@ -35,9 +36,8 @@ def _gen_tomo_tmpl_masks(wdir, specs, name):
     dtype       = specs["dtype"]
     tomo_num    = specs["tomo_num"]
 
-    # load angles; TODO: currently in stopgap's phi-psi-theta order
     angles_file = wdir / "inputs" / "anglist.csv"
-    angles = np.loadtxt(angles_file, delimiter=",", usecols=[0,1,2])
+    angles      = read_angles(angles_file, order='zzx')
 
     if any(i % 2 == 0 for i in part_size):
         msg  = "For simplicity, only uneven particle sizes are valid."
