@@ -5,6 +5,8 @@ import numpy as np
 import pandas as pd
 import starfile
 
+from . import cryocat_geom as geom
+
 _params_fields = {
     'rootdir':         str,
     'outputdir':       str,
@@ -19,6 +21,10 @@ _params_fields = {
     'symmetry':        str,
     'anglist_name':    str,
     'anglist_order':   str,
+    'angincr':         float,
+    'angiter':         float,
+    'phi_angincr':     float,
+    'phi_angiter':     float,
     'tilelist_name':   str,
     'smap_name':       str,
     'omap_name':       str,
@@ -178,13 +184,67 @@ def read_wedgelist(wedgelist_file):
 
     return wl_groups.agg(agg).drop(labels="tomo_num", axis=1)
 
-def read_angles(angles_file, order='zxz'):
-    """Read angles information."""
-    if order == 'zxz':
-        cols = [0,1,2]
-    elif order == 'zzx':
-        cols = [0,2,1]
+def gen_angles(
+    angincr,
+    angiter,
+    phi_angincr,
+    phi_angiter,
+    symmetry,
+    order,
+    outroot = None,
+):
+    """Wrap .cryocat_geom with output to be used directly from cli."""
+    angles = geom.generate_angles(
+        angincr,
+        angiter,
+        phi_angincr,
+        phi_angiter,
+        symmetry,
+        order,
+    )
+
+    if outroot is None:
+        outroot = pathlib.Path(".")
+
+    outname = f"angles_{angincr}_{angiter}_{phi_angincr}_{phi_angiter}.txt"
+    outfile = outroot / outname
+
+    with outfile.open("w") as fp:
+        np.savetxt(fp, angles, fmt="%.5e")
+ 
+    print(f"\nGenerated angles in {outfile}")
+
+    return angles
+
+def read_angles(params):
+    """Read or generate angles information."""
+    anglist = params.get("anglist_name")
+    order   = params["anglist_order"]
+    if not anglist is None:
+        if order == 'zxz':
+            cols = [0,1,2]
+        elif order == 'zzx':
+            cols = [0,2,1]
+        else:
+            msg = "Unknown '_anglist_order'; Possible values are 'zxz' or 'zzx'";
+            raise ValueError(msg)
+        angles = np.loadtxt(anglist, delimiter=",", usecols=cols)
+        print(f"\nReading angles from {anglist}")
     else:
-        msg = "Unknown '_angle_order'; Possible values are 'zxz' or 'zzx'";
-        raise ValueError(msg)
-    return np.loadtxt(angles_file, delimiter=",", usecols=cols)
+        angincr     = params["angincr"]
+        angiter     = params.get("angiter")
+        phi_angincr = params.get("phi_angincr")
+        phi_angiter = params.get("phi_angiter")
+        symmetry    = params.get("symmetry")
+        outroot     = pathlib.Path(params["rootdir"])
+        angles      = gen_angles(
+            angincr,
+            angiter,
+            phi_angincr,
+            phi_angiter,
+            symmetry,
+            order,
+            outroot,
+        )
+
+    return angles

@@ -8,7 +8,7 @@ import importlib
 
 from . import __version__
 from .util import batch_params
-from .config import write_defaults
+from .config import write_defaults, gen_angles
 
 _descr = f"""Stopgap template matching. ({__version__})
 
@@ -27,6 +27,17 @@ def _batch_params(args):
 def _config(args):
     """Write parameter file with defauls."""
     write_defaults(args.output)
+
+def _angles(args):
+    """Generate angles."""
+    gen_angles(
+        args.angincr,
+        args.angiter,
+        args.phi_angincr,
+        args.phi_angiter,
+        args.symmetry,
+        args.order
+    )
 
 def sg_tm():
     """Shell entrypoint to run template matching."""
@@ -112,5 +123,62 @@ def sg_tm():
     )
     config.set_defaults(func=_config)
 
+    # generate_angles
+    angles_descr = "Generate angles from cryocat.geom."
+    angles = subparsers.add_parser(
+        "generate_angles",
+        description=angles_descr,
+        help="generate angles from cryocat.geom.",
+    )
+    angles.add_argument(
+        "--angincr",
+        help='out-of-plane angular increment in degrees. Defines how ' + \
+             'dense the cone will be sampled. In "zxz" Euler convention ' + \
+             'influences the theta (x) and psi (z2) angles.',
+        required=True,
+        type=float,
+    )
+    angles.add_argument(
+        "--angiter",
+        help='(optional) out-of-plane angular iterations in degrees. ' + \
+             'Defines the total cone angle to be sampled as ' + \
+             'angincr*angiter*2 (the maximum should be 180 degrees for the ' + \
+             'full sphere). In "zxz" Euler convention influences the theta ' + \
+             '(x) and psi (z2) angles. If not specified, it will be set so ' + \
+             'the full sphere is sampled.',
+        type=float,
+    )
+    angles.add_argument(
+        "--phi-angincr",
+        help='(optional) in-plane angular increments in degrees. Defines ' + \
+             'how densely the in-plane rotation will besampled. In "zxz" ' + \
+             'Euler convention influences the phi (z1) angle. If not ' + \
+             'specified it will be set with angincr parameter.',
+        type=float,
+    )
+    angles.add_argument(
+        "--phi_angiter",
+        help='(optional) in-plane angular iterations. Defines the total ' + \
+             'in-plane angle to be sampled as phi_angincr*phi_angiter*2 ' + \
+             '(the maximum should be 180 degrees for the full circle). ' + \
+             'In "zxz" Euler convention influences the phi (z1) angle. If ' + \
+             'not specified, it will be set so the circle is sampled.',
+        type=float,
+    )
+    angles.add_argument(
+        "--symmetry",
+        help='symmetry',
+        default="C1",
+    )
+    angles.add_argument(
+        "--order",
+        help='(optional) Euler-angles spec; "zxz" or "zzx"',
+        default="zxz",
+    )
+    angles.set_defaults(func=_angles)
+
+
+
+    
     args = parser.parse_args()
     args.func(args)
