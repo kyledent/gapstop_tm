@@ -8,6 +8,7 @@ import pytest
 from gapstop.config import read_params, _params_fields
 from gapstop.config import read_wedgelist, _wedgelist_fields
 from gapstop.config import read_angles, write_defaults, _defaults
+from gapstop.config import gen_angles
 
 _test_params = """
 data_stopgap_tm_parameters
@@ -100,6 +101,36 @@ _cs
   111     1.0    10    20    30     0.0     -84.0100       3.3990     201.7838     300.0000       0.0700       2.7000
 """
 
+_ref_angles_gen = """0.00000e+00 0.00000e+00 0.00000e+00
+0.00000e+00 0.00000e+00 9.00000e+01
+0.00000e+00 0.00000e+00 1.80000e+02
+0.00000e+00 0.00000e+00 2.70000e+02
+4.81897e+01 -1.32492e+02 0.00000e+00
+4.81897e+01 -1.32492e+02 9.00000e+01
+4.81897e+01 -1.32492e+02 1.80000e+02
+4.81897e+01 -1.32492e+02 2.70000e+02
+7.05288e+01 5.01553e+00 0.00000e+00
+7.05288e+01 5.01553e+00 9.00000e+01
+7.05288e+01 5.01553e+00 1.80000e+02
+7.05288e+01 5.01553e+00 2.70000e+02
+9.00000e+01 1.42523e+02 0.00000e+00
+9.00000e+01 1.42523e+02 9.00000e+01
+9.00000e+01 1.42523e+02 1.80000e+02
+9.00000e+01 1.42523e+02 2.70000e+02
+1.09471e+02 -7.99689e+01 0.00000e+00
+1.09471e+02 -7.99689e+01 9.00000e+01
+1.09471e+02 -7.99689e+01 1.80000e+02
+1.09471e+02 -7.99689e+01 2.70000e+02
+1.31810e+02 5.75388e+01 0.00000e+00
+1.31810e+02 5.75388e+01 9.00000e+01
+1.31810e+02 5.75388e+01 1.80000e+02
+1.31810e+02 5.75388e+01 2.70000e+02
+1.80000e+02 0.00000e+00 0.00000e+00
+1.80000e+02 0.00000e+00 9.00000e+01
+1.80000e+02 0.00000e+00 1.80000e+02
+1.80000e+02 0.00000e+00 2.70000e+02
+"""
+
 @pytest.fixture(scope='module')
 def wdir(tmp_path_factory):
     """Get a working directory for this module's test."""
@@ -138,14 +169,20 @@ def test_wedgelist(wdir):
             assert isinstance(v, _wedgelist_fields[k][0]) or \
                 all([isinstance(vi, _wedgelist_fields[k][0]) for vi in v])
 
-def test_angles(wdir):
+def test_angles_read(wdir):
 
     # write test angles
     angle_file = wdir / "anglist.csv"
     with angle_file.open(mode="w") as fp:
         fp.write(_test_angles)
 
-    angles = read_angles(angle_file)
+
+    params = {
+        "anglist_name": str(angle_file),
+        "anglist_order": "zxz",
+    }
+
+    angles = read_angles(params)
 
     ref = np.array([
         [45, 0, 90],
@@ -153,6 +190,14 @@ def test_angles(wdir):
     ])
 
     assert (angles == ref).all()
+
+def test_angles_generator(wdir):
+    """test generation of angles from cryocat.geom."""
+
+    gen_angles(100.0,180/100,100.0,180/100, "C1", "zxz", outroot=wdir)
+    res = wdir / "angles_100.0_1.8_100.0_1.8.txt"
+    angles_txt = res.read_text()
+    assert angles_txt == _ref_angles_gen
 
 def test_defaults(tmp_path):
     """Test writing of defaults."""

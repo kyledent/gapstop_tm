@@ -36,8 +36,11 @@ def _gen_tomo_tmpl_masks(wdir, specs, name):
     dtype       = specs["dtype"]
     tomo_num    = specs["tomo_num"]
 
-    angles_file = wdir / "inputs" / "anglist.csv"
-    angles      = read_angles(angles_file, order='zzx')
+    angles_dict = {
+        "anglist_name": wdir / "inputs" / "anglist.csv",
+        "anglist_order": "zzx",
+    }
+    angles      = read_angles(angles_dict)
 
     if any(i % 2 == 0 for i in part_size):
         msg  = "For simplicity, only uneven particle sizes are valid."
