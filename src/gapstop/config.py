@@ -132,7 +132,7 @@ def write_defaults(outfile):
     """Write default parameters."""
     params = _params_fields | _defaults
     params = pd.DataFrame({k: [v] for k,v in params.items()})
-    params = params.applymap(lambda x: str(x).replace(" ", "_"))
+    params = params.map(lambda x: str(x).replace(" ", "_"))
     starfile.write(params, outfile, sep=" ")
 
 def read_params(param_file):
