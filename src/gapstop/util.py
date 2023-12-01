@@ -91,7 +91,7 @@ def batch_params(tomo_list, template_name, outfile=None):
 
     if outfile is None:
         outfile = pathlib.Path(template_name)
-        outfile = out_name.with_suffix(f".batch{outfile.suffix}")
+        outfile = outfile.with_suffix(f".batch{outfile.suffix}")
     starfile.write(out, outfile)
 
     print(f"Created multiline parameters: {outfile}")
