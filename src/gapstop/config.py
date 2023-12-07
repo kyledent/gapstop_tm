@@ -11,7 +11,6 @@ _params_fields = {
     'rootdir':         str,
     'outputdir':       str,
     'vol_ext':         str,
-    'tmpl':            str,
     'tomo_name':       str,
     'tomo_num':        int,
     'tomo_mask_name':  str,
@@ -99,7 +98,6 @@ def _anchor_paths(params):
     """Anchor paths either absolute or relative to rootdir."""
     path_vars = [
         'outputdir',
-        'tmpl',
         'tomo_name',
         'tomo_mask_name',
         'wedgelist_name',
