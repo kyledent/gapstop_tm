@@ -128,9 +128,13 @@ def _anchor_paths(params):
 
     return params
 
-def write_defaults(outfile):
+def write_config(outfile, minimal=False):
     """Write default parameters."""
-    params = _params_fields | _defaults
+    if minimal:
+        keys = _params_fields.keys() - _defaults.keys()
+        params = {k: _params_fields[k] for k in keys}
+    else:
+        params = _params_fields | _defaults
     params = pd.DataFrame({k: [v] for k,v in params.items()})
     params = params.map(lambda x: str(x).replace(" ", "_"))
     starfile.write(params, outfile, sep=" ")

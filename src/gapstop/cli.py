@@ -8,7 +8,7 @@ import importlib
 
 from . import __version__
 from .util import batch_params
-from .config import write_defaults, gen_angles
+from .config import write_config, gen_angles
 
 _descr = f"""Stopgap template matching. ({__version__})
 
@@ -26,7 +26,7 @@ def _batch_params(args):
 
 def _config(args):
     """Write parameter file with defauls."""
-    write_defaults(args.output)
+    write_config(args.output, args.minimal)
 
 def _angles(args):
     """Generate angles."""
@@ -120,6 +120,12 @@ def sg_tm():
         "--output",
         help="path to output parameters star-file.",
         required=True,
+    )
+    config.add_argument(
+        "-m",
+        "--minimal",
+        help="Write necessary subset of parameters (without defaults).",
+        action="store_true",
     )
     config.set_defaults(func=_config)
 
