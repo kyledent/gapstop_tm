@@ -26,7 +26,7 @@ def _batch_params(args):
 
 def _config(args):
     """Write parameter file with defauls."""
-    write_config(args.output, args.minimal)
+    write_config(args.output, args.no_defaults)
 
 def _angles(args):
     """Generate angles."""
@@ -122,9 +122,10 @@ def sg_tm():
         required=True,
     )
     config.add_argument(
-        "-m",
-        "--minimal",
-        help="Write necessary subset of parameters (without defaults).",
+        "-n",
+        "--no-defaults",
+        help="Write subset of parameters without defaults. Note: " \
+             "Not all parameters are necessary for all subcommands.",
         action="store_true",
     )
     config.set_defaults(func=_config)
