@@ -7,7 +7,7 @@ import pytest
 
 from gapstop.config import read_params, _params_fields
 from gapstop.config import read_wedgelist, _wedgelist_fields
-from gapstop.config import read_angles, write_defaults, _defaults
+from gapstop.config import read_angles, write_config, _defaults
 from gapstop.config import gen_angles
 
 _test_params = """
@@ -203,7 +203,7 @@ def test_defaults(tmp_path):
     """Test writing of defaults."""
 
     outfile = tmp_path / "foo.star"
-    write_defaults(outfile)
+    write_config(outfile)
 
     defaults = starfile.read(outfile)
 
