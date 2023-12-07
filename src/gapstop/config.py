@@ -130,6 +130,7 @@ def write_config(outfile, minimal=False):
     """Write default parameters."""
     if minimal:
         keys = _params_fields.keys() - _defaults.keys()
+        keys = [k for k in _params_fields.keys() if not k in _defaults.keys()]
         params = {k: _params_fields[k] for k in keys}
     else:
         params = _params_fields | _defaults
