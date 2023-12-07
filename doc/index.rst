@@ -3,7 +3,7 @@
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
-Welcome to gapstop's documentation!
+Welcome to GAPSTOP's documentation!
 ===================================
 
 **GAPSTOP**:sup:`TM` is GPU-Accelerated Python STOPgap for
@@ -22,7 +22,7 @@ GAPSTOP can be installled with pip:
 
 .. code-block:: Bash
 
-   pip install "gapstop @ git+https://gitlab.mpcdf.mpg.de/bturo/sg_tm_gpu.git"
+   pip install "gapstop @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
 
 Dependencies
 ^^^^^^^^^^^^
@@ -44,7 +44,7 @@ gapstop explicitly depends on:
 
   .. code-block:: Bash
 
-     pip install "gapstop[cpu] @ git+https://gitlab.mpcdf.mpg.de/bturo/sg_tm_gpu.git"
+     pip install "gapstop[cpu] @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
 
 Usage
 -----
