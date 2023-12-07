@@ -6,10 +6,10 @@
 Welcome to gapstop's documentation!
 ===================================
 
-**GAPSTOP**:sup:`TM` is Gpu-Accelerated Python STOPgap for
+**GAPSTOP**:sup:`TM` is GPU-Accelerated Python STOPgap for
 Template Matching.
 
-**gapstop** is able to leverage the power of GPU accelerated multi-node HPC
+**GAPSTOP** is able to leverage the power of GPU accelerated multi-node HPC
 systems to be efficiently used for template matching. It speeds up template
 matching by using an MPI-parallel layout and offloading the compute-heavy
 correlation kernel to one or more accelerator devices per MPI-process
@@ -18,7 +18,7 @@ using `jax <https://github.com/google/jax>`_.
 Installation
 ------------
 
-gapstop can be installled with pip:
+GAPSTOP can be installled with pip:
 
 .. code-block:: Bash
 
@@ -36,7 +36,7 @@ gapstop explicitly depends on:
   necessary, please refer to the `h5py docs
   <https://docs.h5py.org/en/latest/build.html#custom-installation>`_
 
-* gapstop depends on jax. Please refer to the
+* GAPSTOP depends on jax. Please refer to the
   `jax documentation <https://jax.readthedocs.io/en/latest>`_ for
   information on the installation of jax on your system. A CPU-only version of
   gapstop can be installed by specifying the optional ``[cpu]`` dependency,
