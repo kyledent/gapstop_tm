@@ -21,3 +21,30 @@ tests:
     - pip install -U --user pip
     - pip install -v --user .[tests]
     - pytest -v tests/
+
+pages-test:
+  stage: test
+  script:
+    - module load gcc/12 anaconda/3/2023.03 git
+      openmpi/4 h5py-mpi/3.8
+    - export PATH=$PATH:/root/.local/bin
+    - pip install -U --user pip
+    - pip install -v --user .[docs]
+    - sphinx-build -W -b  html doc/ doc-test/
+  rules:
+    - if: '$CI_COMMIT_BRANCH != "main"'
+
+pages:
+  stage: deploy
+  script:
+    - module load gcc/12 anaconda/3/2023.03 git
+      openmpi/4 h5py-mpi/3.8
+    - export PATH=$PATH:/root/.local/bin
+    - pip install -U --user pip
+    - pip install -v --user .[docs]
+    - sphinx-build -b  html doc/ public/
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
