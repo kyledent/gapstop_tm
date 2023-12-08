@@ -249,5 +249,7 @@ def read_angles(params):
             order,
             outroot,
         )
+        if order == 'zzx':
+            angles = angles[:,[0,2,1]]
 
     return angles
