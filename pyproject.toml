@@ -21,7 +21,12 @@ dependencies = [
 [project.optional-dependencies]
 tests = ["pytest>=7.1", "jax[cpu]>=0.4.13"]
 cpu   = ["jax[cpu]>=0.4.13"]
-docs  = ["sphinx", "sphinx-copybutton", "sphinxcontrib-programoutput"]
+docs  = [
+    "sphinx",
+    "sphinx-copybutton",
+    "sphinxcontrib-programoutput",
+    "pydata_sphinx_theme",
+]
 
 [project.scripts]
 gapstop = "gapstop.cli:sg_tm"
