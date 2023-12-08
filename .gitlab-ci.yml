@@ -42,7 +42,6 @@ pages:
     - export PATH=$PATH:/root/.local/bin
     - pip install -U --user pip
     - pip install -v --user .[docs]
-    - pip install pydata_sphinx_theme
     - sphinx-build -b  html doc/ public/
   artifacts:
     paths:
