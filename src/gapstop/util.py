@@ -97,33 +97,3 @@ def batch_params(tomo_list, template_name, outfile=None):
     print(f"Created multiline parameters: {outfile}")
 
     return outfile
-
-def generate_angles(
-    angincr,
-    phi_angincr,
-    angiter=None,
-    phi_angiter=None,
-    symmetry=1,
-):
-    """Create angles from cryocat_geom."""
-
-    # angincr -> cone_sampling
-    # angiter -> _angiter * _angincr * 2 = cone_angle; default: 360
-    # phi_angincr -> inplane_sampling
-    # phi_angiter -> phi_angiter * phi_angincr * 2 = inplane_angle; default: 360
-
-    cone_angle = 360.0
-    if not angiter is None:
-        cone_angle = angiter * angincr * 2
-
-    inplane_angle = 360
-    if not phi_angiter is None:
-        inplane_angle = phi_angiter * phi_angincr * 2
-
-    return geom.generate_angles(
-        cone_angle,
-        angincr,
-        inplane_angle,
-        phi_angincr,
-        symmetry,
-    )
