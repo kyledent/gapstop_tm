@@ -197,13 +197,16 @@ def gen_angles(
     outroot = None,
 ):
     """Wrap .cryocat_geom with output to be used directly from cli."""
+    if not order in ('zxz', 'zzx'):
+        msg = "Unknown 'order' parameter; Possible values are 'zxz' or 'zzx'";
+        raise ValueError(msg)
     angles = geom.generate_angles(
         angincr,
         angiter,
         phi_angincr,
         phi_angiter,
         symmetry,
-        order,
+        True if order == 'zzx' else False,
     )
 
     if outroot is None:

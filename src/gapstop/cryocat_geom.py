@@ -85,7 +85,7 @@ def generate_angles(
     phi_angincr = None,  # inplane_sampling=None,
     phi_angiter = None,  # inplane_angle=360.0,
     symmetry="C1",       # or float/int
-    output_order ="zxz"  # the correct one, the old one would be "zzx"
+    zzx_order = False  # the correct one, the old one would be "zzx"
 ):
     
     if angiter is None:
@@ -135,26 +135,16 @@ def generate_angles(
     n_phi = np.size(phi_array)
     phi_array = phi_array + starting_phi
 
-
     # Generate angle list:
-    if output_order == "zxz":
-        angular_array = np.concatenate(
-        [
-            np.repeat(cone_angles, n_phi, axis=0),
-            np.tile(phi_array[:, np.newaxis], (cone_angles.shape[0], 1)),
-           
-        ],
-        axis=1,
-    )
-    elif output_order=="zzx":
-        angular_array = np.concatenate(
+    # this now gives "zxz"  - phi, theta, psi
+    angular_array = np.concatenate(
         [
             np.tile(phi_array[:, np.newaxis], (cone_angles.shape[0], 1)),
             np.repeat(cone_angles, n_phi, axis=0),
         ],
         axis=1,
     )
-    else:
-        raise ValueError(f"The convention {output_order} is not supported. Use 'zxz' or 'zzx' instead.")
+    if zzx_order:
+        angular_array = angular_array [:,[0,2,1]] # phi, psi, theta
 
     return angular_array
