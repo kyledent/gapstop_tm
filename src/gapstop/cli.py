@@ -164,7 +164,7 @@ def sg_tm():
         type=float,
     )
     angles.add_argument(
-        "--phi_angiter",
+        "--phi-angiter",
         help='(optional) in-plane angular iterations. Defines the total ' + \
              'in-plane angle to be sampled as phi_angincr*phi_angiter*2 ' + \
              '(the maximum should be 180 degrees for the full circle). ' + \
