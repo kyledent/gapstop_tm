@@ -85,7 +85,7 @@ def generate_angles(
     phi_angincr = None,  # inplane_sampling=None,
     phi_angiter = None,  # inplane_angle=360.0,
     symmetry="C1",       # or float/int
-    output_order ="zxz"  # the correct one, the old one would be "zzx"
+    zzx_order = False  # the correct one, the old one would be "zzx"
 ):
     
     if angiter is None:
@@ -144,7 +144,7 @@ def generate_angles(
         ],
         axis=1,
     )
-    if output_order=="zzx":
+    if zzx_order:
         angular_array = angular_array [:,[0,2,1]] # phi, psi, theta
 
     return angular_array
