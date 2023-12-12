@@ -1,5 +1,6 @@
 import pathlib 
 import ast
+import io
 
 import numpy as np
 import starfile
@@ -194,11 +195,21 @@ def test_angles_read(wdir):
 def test_angles_generator(wdir):
     """test generation of angles from cryocat.geom."""
 
+    with io.StringIO(_ref_angles_gen) as fp:
+        ref_angles = np.loadtxt(fp)
+
     gen_angles(100.0,180/100,100.0,180/100, "C1", "zxz", outroot=wdir)
     res = wdir / "angles_100.0_1.8_100.0_1.8.txt"
-    angles_txt = res.read_text()
-    assert angles_txt == _ref_angles_gen
+    angles = np.loadtxt(res)
+    assert np.all(angles == ref_angles)
 
+    gen_angles(100.0,180/100,100.0,180/100, "C1", "zzx", outroot=wdir)
+    angles = np.loadtxt(res)
+    assert np.all(angles == ref_angles[:,[0,2,1]])
+
+    with pytest.raises(ValueError):
+        gen_angles(100.0,180/100,100.0,180/100, "C1", "foo", outroot=wdir)
+  
 def test_defaults(tmp_path):
     """Test writing of defaults."""
 
