@@ -216,7 +216,7 @@ def gen_angles(
     outfile = outroot / outname
 
     with outfile.open("w") as fp:
-        np.savetxt(fp, angles, fmt="%.5e")
+        np.savetxt(fp, angles, fmt="%.5e", delimiter=",")
  
     print(f"\nGenerated angles in {outfile}")
 
