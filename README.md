@@ -19,15 +19,20 @@ pip install "gapstop @ git+https://gitlab.mpcdf.mpg.de/bturo/sg_tm_gpu.git"
 
 Gapstop requires the following dependencies:
 
-* MPI and an MPI-enabled version of HDF5. When available, `mpi4py` and `h5py`
-  can be installed automatically.
+* MPI. In case a working MPI implementation is available during installation,
+  `mpi4py` will be installed automatically. It might be necessary to set the
+  environment variable `MPICC` to point to the `mpicc` compiler wrapper. Please
+  refer to the [official documentation](
+  https://mpi4py.readthedocs.io/en/stable/install.html) for details.
 
-* jax. Please refer to the [jax documentation](
-  https://jax.readthedocs.io/en/latest) for information on the installation of
-  jax for your system. A CPU-only version of gapstop can be installed by
-  specifying the optional `[cpu]` dependency, e.g.:
+* `jax` and `jaxlib`. A CPU-only version of gapstop can be readily
+  installed by specifying the optional `[cpu]` dependency, e.g.:
   ```bash
   pip install "gapstop[cpu] @ git+https://gitlab.mpcdf.mpg.de/bturo/sg_tm_gpu.git"
+  ```
+  To use a GPU enabled version, please refer to the
+  [jax documentation ](https://jax.readthedocs.io/en/latest) for
+  information on the installation of jaxlib with GPU support on your system.
   ```
 
 ## Usage
