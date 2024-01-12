@@ -60,12 +60,12 @@ def _write_maps_cryo_format(
         angles = tilestore["angles"][t]
         mask_name = params.get("tomo_mask_name")
         if not mask_name is None and not mask_name == "none":
-            mask  = mrcfile.mmap(mask_name)
-            _mask = mask.data[bidx].astype(np.float32)
-            scores *= _mask
-            angles += 1
-            angles *= _mask.astype(np.int32)
-            angles -= 1
+            with mmap_volume(mask_name) as mask:
+                _mask = mask[bidx].astype(np.float32)
+                scores *= _mask
+                angles += 1
+                angles *= _mask.astype(np.int32)
+                angles -= 1
 
         with mmap_volume(s_name) as out:
             out[bidx] = scores
