@@ -14,6 +14,20 @@ Gapstop can be installled with pip:
 ```bash
 pip install "gapstop @ git+https://gitlab.mpcdf.mpg.de/bturo/sg_tm_gpu.git"
 ```
+### Raven cluster 
+The following is recommended:
+```bash
+module load anaconda/3/2023.03 cuda/12.1 cudnn/8.9.2 jax/0.4.13 gcc/12 openmpi/4.1 h5py-mpi/3.8
+```
+Create a venv environment:
+```python -m venv /u/$USER/$FOLDER_NAME_venv
+source /u/$USER/$FOLDER_NAME_venv/bin/activate
+cd /u/$USER/$FOLDER_NAME_venv
+```
+Install with pip as above:
+```pip install "gapstop @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
+```
+
 
 ### Dependencies
 
