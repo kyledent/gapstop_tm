@@ -22,4 +22,4 @@ def init_phase_randomization(tmpl, tmpl_bpf, params, seed=None):
     ftTmpl[r_pt_idx] = amp * phase
     pr_tmpl = np.real(np.fft.ifftn(ftTmpl))
 
-    return pr_tmpl[None]
+    return pr_tmpl
