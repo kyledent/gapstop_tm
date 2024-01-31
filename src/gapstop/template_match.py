@@ -9,23 +9,31 @@ import time
 import os
 import io
 import traceback
+import warnings
 
 import numpy as np
 import jax
 from mpi4py import MPI
-from mpi4py.util import pkl5
-import h5py
 import mrcfile
 import emfile
 
 from .stopgap_parallel_tm import stopgap_parallel_tm
 from .setup import setup
-from .util import write_volume
+from .util import tomo_size_from_mrc, mmap_volume, init_volume
 from .config import read_params
 from .log import logrotate
+from .storage import TileStore
+from .dd import TileIdx
 from . import __version__
 
-def _write_maps_cryo_format(idx, params, tmpfile, voxel_size=1.0, rmtmp=False):
+def _write_maps_cryo_format(
+    idx,
+    params,
+    tilestore,
+    tidx,
+    voxel_size=1.0,
+    rmtmp=False,
+    ):
     """Transform output to em or mrc format."""
 
     print("\n-- Writing cryo-maps ...")
@@ -34,45 +42,69 @@ def _write_maps_cryo_format(idx, params, tmpfile, voxel_size=1.0, rmtmp=False):
     outdir = pathlib.Path(params["outputdir"])
     ext    = params["vol_ext"]
 
-    # write cryo-output from 'temporary' hdf5-storage
+    # prepare output names
     fname  = "{}" + "_{}_{}{}".format(idx, params["tomo_num"], ext)
-    with h5py.File(tmpfile, 'r') as output:
-        s_name = outdir.joinpath(fname.format(params["smap_name"]))
-        o_name = outdir.joinpath(fname.format(params["omap_name"]))
+    s_name = outdir.joinpath(fname.format(params["smap_name"]))
+    o_name = outdir.joinpath(fname.format(params["omap_name"]))
+    n_name = outdir.joinpath(fname.format("noise_" + params["smap_name"]))
+    r_name = outdir.joinpath(fname.format("raw_" + params["smap_name"]))
 
-        scores = output["scores"][:]
-        angles = output["angles"][:]
+    # write scores and angles
+    tomo_size = tuple(tomo_size_from_mrc(params["tomo_name"]))
+    init_volume(s_name, shape=tomo_size, voxel_size=voxel_size, overwrite=True)
+    init_volume(o_name, shape=tomo_size, voxel_size=voxel_size, overwrite=True)
+    for t in range(tilestore.size()):
+        bidx = tidx["box"][t]
 
+        scores = tilestore["scores"][t]
+        angles = tilestore["angles"][t]
         mask_name = params.get("tomo_mask_name")
         if not mask_name is None and not mask_name == "none":
-            mask = mrcfile.read(mask_name)
-            scores *= mask.astype(np.float32)
-            angles += 1
-            angles *= mask.astype(np.int32)
-            angles -= 1
+            with mmap_volume(mask_name) as mask:
+                _mask = mask[bidx].astype(np.float32)
+                scores *= _mask
+                angles += 1
+                angles *= _mask.astype(np.int32)
+                angles -= 1
 
-        write_volume(s_name, scores, voxel_size)
-        write_volume(o_name, angles, voxel_size)
-        print(f"  {'/'.join(s_name.parts[-2:])}")
-        print(f"  {'/'.join(o_name.parts[-2:])}")
+        with mmap_volume(s_name) as out:
+            out[bidx] = scores
+        with mmap_volume(o_name) as out:
+            out[bidx] = angles
+        
+    print(f"  {'/'.join(s_name.parts[-2:])}")
+    print(f"  {'/'.join(o_name.parts[-2:])}")
 
-        if params["write_raw"] and params["noise_corr"]:
-            n_name = outdir.joinpath(fname.format("noise_" + params["smap_name"]))
-            r_name = outdir.joinpath(fname.format("raw_" + params["smap_name"]))
+    # write raw scores and noise-map
+    if params["write_raw"] and params["noise_corr"]:
+        init_volume(
+            n_name,
+            shape=tomo_size,
+            voxel_size=voxel_size,
+            overwrite=True,
+        )
+        init_volume(
+            r_name,
+            shape=tomo_size,
+            voxel_size=voxel_size,
+            overwrite=True,
+        )
+        for t in range(tilestore.size()):
+            bidx  = tidx["box"][t]
+            noise = tilestore["noise"][t]
+            raw   = tilestore["scores_raw"][t]
 
-            noise = output["noise"][:]
-            raw   = output["scores_raw"][:]
-
-            write_volume(n_name, noise, voxel_size)
-            write_volume(r_name, raw, voxel_size)
-            print(f"  {'/'.join(n_name.parts[-2:])}")
-            print(f"  {'/'.join(r_name.parts[-2:])}")
+            with mmap_volume(r_name) as out:
+                out[bidx] = raw
+            with mmap_volume(n_name) as out:
+                out[bidx] = noise
+            
+        print(f"  {'/'.join(n_name.parts[-2:])}")
+        print(f"  {'/'.join(r_name.parts[-2:])}")
 
     if rmtmp:
-        size = int(os.stat(tmpfile).st_size/1024/1024)
-        os.remove(tmpfile)
-        print(f"Cleaning up temporary output: {tmpfile} ({size}M)")
-      
+        print("\n  Cleaning up temporary output")
+        tilestore.remove()
 
 def _parallel_prepare_tiles(rank, n_ranks, n_tiles=None):
     """Distribute tiles in batches and return iterator over local batches."""
@@ -161,86 +193,67 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
             raise RuntimeError(msg) from Exception(errc)
         return 1
 
-    # setup tempfile
-    tmpfile = outdir / f"maps_{idx}.h5"
-    with h5py.File(tmpfile, 'w', driver='mpio', comm=comm) as output:
-        shape   = inp["tomo_size"].astype('int')
-        tiles_log = output.create_dataset(
-            'tiles_log',
-            shape=(n_tiles,),
-            dtype=np.int8,
-            fillvalue=0,
-        )
-        score_out = output.create_dataset(
-            'scores',
-            shape=shape,
-            dtype=np.float32,
-            fillvalue=0,
-        )
-        score_raw_out = output.create_dataset(
-            'scores_raw',
-            shape=shape,
-            dtype=np.float32,
-            fillvalue=0,
-        )
-        noise_out = output.create_dataset(
-            'noise',
-            shape=shape,
-            dtype=np.float32,
-            fillvalue=0,
-        )
-        angle_out = output.create_dataset(
-            'angles',
-            shape=shape,
-            dtype=np.int32,
-            fillvalue=-1,
+    # wrap indices for tiles
+    tidx = TileIdx(inp["c"])
+
+    # tile storage
+    tilestore     = TileStore(outdir / f"maps_{idx}")
+    score_out     = tilestore.create_dataset('scores')
+    score_raw_out = tilestore.create_dataset('scores_raw')
+    noise_out     = tilestore.create_dataset('noise')
+    angle_out     = tilestore.create_dataset('angles')
+
+    # compute scores
+    if rank == 0:
+        tic = time.time()
+        print("\n-- Computing scores...")
+
+    for batch in batch_iter:
+        # dispatch score computation over batch
+        scores, angles, noise, raw = stopgap_parallel_tm(
+            params,
+            inp["angles"],
+            inp["tmpl"],
+            inp["mask"],
+            inp["tmpl_filt"],
+            inp["tile_filt"],
+            inp["c"],
+            inp["tilesize"],
+            inp["pr_tmpl"],
+            batch,
         )
 
-        # compute scores
+        # store results
+        for i,t in enumerate(batch):
+            cidx = tidx["crop"][t]
+
+            score_out[t]     = scores[i][cidx]
+            score_raw_out[t] = raw[i][cidx]
+            angle_out[t]     = angles[i][cidx]
+            noise_out[t]     = noise[i][cidx]
+
         if rank == 0:
-            tic = time.time()
-            print("\n-- Computing scores...")
+            print(f"  processed {noise_out.size()}/{n_tiles} tiles")
 
-        for batch in batch_iter:
-            # dispatch score computation over batch
-            scores, angles, noise, raw = stopgap_parallel_tm(
-                params,
-                inp["angles"],
-                inp["tmpl"],
-                inp["mask"],
-                inp["tmpl_filt"],
-                inp["tile_filt"],
-                inp["c"],
-                inp["tilesize"],
-                inp["pr_tmpl"],
-                batch,
-            )
-
-            # store results
-            for i,t in enumerate(batch):
-                cs   = inp["c"]["cs"][t].astype("int")
-                ce   = inp["c"]["ce"][t].astype("int")
-                cidx = tuple([slice(cs[j], ce[j]) for j in range(3)])
-                bs   = inp["c"]["bs"][t].astype("int")
-                be   = inp["c"]["be"][t].astype("int")
-                bidx = tuple([slice(bs[j], be[j]) for j in range(3)])
-
-                score_out[bidx]     = scores[i][cidx]
-                score_raw_out[bidx] = raw[i][cidx]
-                angle_out[bidx]     = angles[i][cidx]
-                noise_out[bidx]     = noise[i][cidx]
-                tiles_log[t]        = 1
-
-            if rank == 0:
-                print(f"  processed {np.sum(tiles_log[:])}/{n_tiles} tiles")
-
-        comm.Barrier()
-        if rank == 0:
-            print(f"\n Score computation took {time.time()-tic:.4g}s")
-
+    comm.Barrier()
 
     if rank == 0:
-        _write_maps_cryo_format(idx, params, tmpfile, inp["pixelsize"], True)
+        if not tilestore.size() == n_tiles:
+            warnings.warn(
+                f"Processing of tiles is incomplete but {tilestore.size()}",
+                category=RuntimeWarning,
+            )
+        print(f"\n Score computation took {time.time()-tic:.4g}s")
+
+    if rank == 0:
+        _write_maps_cryo_format(
+            idx,
+            params,
+            tilestore,
+            tidx,
+            inp["pixelsize"],
+            True,
+        )
 
 def template_match(param_name, n_tiles=None, random_seed=None):
     """Run template matching.
@@ -258,7 +271,7 @@ def template_match(param_name, n_tiles=None, random_seed=None):
     """
 
     # parallel setup
-    comm = pkl5.Intracomm(MPI.COMM_WORLD)
+    comm = MPI.COMM_WORLD
     rank = comm.Get_rank()
 
     if rank == 0:

@@ -266,3 +266,27 @@ def compute_tiles(conf, ntiles, tmpl):
 
     return tile_idx, tilesize
     
+class TileIdx:
+    def __init__(self, idx):
+        """Initialize with 'o["c"]'"""
+        self.idx = {"crop": [], "box": [], "extract": [], "paste": []}
+        for t in range(len(idx["cs"])):
+            cs      = idx["cs"][t].astype("int")
+            ce      = idx["ce"][t].astype("int")
+            crop    = tuple([slice(cs[j], ce[j]) for j in range(3)])
+            bs      = idx["bs"][t].astype("int")
+            be      = idx["be"][t].astype("int")
+            box     = tuple([slice(bs[j], be[j]) for j in range(3)])
+            es      = idx["es"][t].astype("int")
+            ee      = idx["ee"][t].astype("int")
+            extract = tuple([slice(es[j], ee[j]) for j in range(3)])
+            ps      = idx["ts"][t].astype("int")
+            pe      = idx["te"][t].astype("int")
+            paste   = tuple([slice(ps[j], pe[j]) for j in range(3)])
+            self.idx["crop"].append(crop)
+            self.idx["box"].append(box)
+            self.idx["extract"].append(extract)
+            self.idx["paste"].append(paste)
+
+    def __getitem__(self, key):
+        return self.idx[key]

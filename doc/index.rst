@@ -30,21 +30,22 @@ Dependencies
 Beside some python-only dependencies that can be handled automatically by pip,
 gapstop explicitly depends on:
 
-* MPI and an MPI-enabled version of HDF5. When available, ``mpi4py`` and
-  ``h5py`` will be installed automatically by pip. In order for the build-process
-  to pick up the correct installation, some custom configuration might be
-  necessary, please refer to the `h5py docs
-  <https://docs.h5py.org/en/latest/build.html#custom-installation>`_
+* MPI. In case a working MPI implementation is available during installation,
+  ``mpi4py`` will be installed automatically. It might be necessary to set the
+  environment variable ``MPICC`` to point to the ``mpicc`` compiler wrapper.
+  Please refer to the `official documentation
+  <https://mpi4py.readthedocs.io/en/stable/install.html>`_ for details.
 
-* GAPSTOP depends on jax. Please refer to the
-  `jax documentation <https://jax.readthedocs.io/en/latest>`_ for
-  information on the installation of jax on your system. A CPU-only version of
-  gapstop can be installed by specifying the optional ``[cpu]`` dependency,
-  e.g.:
+* GAPSTOP depends on ``jax`` and ``jaxlib``. A CPU-only version of gapstop can
+  be readily installed by specifying the optional ``[cpu]`` dependency, e.g.:
 
   .. code-block:: Bash
 
      pip install "gapstop[cpu] @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
+
+  To use a GPU enabled version, please refer to the
+  `jax documentation <https://jax.readthedocs.io/en/latest>`_ for
+  information on the installation of jaxlib with GPU support on your system.
 
 Usage
 -----

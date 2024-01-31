@@ -1,6 +1,9 @@
 """pygssg common utils."""
 import pathlib
 import re
+import struct
+import os
+import contextlib
 
 import mrcfile
 import emfile
@@ -37,6 +40,63 @@ def write_volume(fname, vol, voxel_size=1):
         mrcfile.write(fname, vol, voxel_size=voxel_size, overwrite=True)
     else:
         raise ValueError("Unknown file format: {}".format(ext))
+
+def init_volume(name, shape, voxel_size, overwrite=False):
+    """Allocate float32 output files on disk."""
+
+    name = pathlib.Path(name)
+    if name.exists() and not overwrite:
+        raise ValueError(f"file {name} exists")
+
+    if name.suffix in (".mrc", ".rec"):
+        mmap = mrcfile.new_mmap(name, shape, mrc_mode=2, overwrite=True)
+        mmap.voxel_size = voxel_size
+        mmap.close()
+    elif name.suffix == ".em":
+        # emfile doesn't readily provide mmap for creation therefore here
+        # it gets a little clumsy
+        hs = struct.Struct(''.join(emfile.specs.header_spec.values())) 
+        # create emfile passing through memory with small mock data
+        header_upd = {"xdim": shape[2], "ydim": shape[1], "zdim": shape[0]}
+        data = np.array([[[0]]], dtype=np.float32)
+        emfile.write(name, data, header_params=header_upd, overwrite=True)
+        # increase file to full size
+        new_size = hs.size + np.prod(shape) * 4 #float32
+        os.truncate(name, new_size)
+    else:
+        raise ValueError(f"unsupported file extension {name.suffix}")
+
+@contextlib.contextmanager
+def mmap_volume(name):
+    """Open existing output file with memory mapping for r/w."""
+
+    name = pathlib.Path(name)
+
+    if not name.exists():
+        msg = f"file {name} not found. Use init_volume to create."
+        raise FileNotFoundError(msg)
+
+    if name.suffix in (".mrc", ".rec"):
+        mmap = mrcfile.mmap(name, mode="r+")
+        try:
+            yield mmap.data
+        finally:
+            mmap.close()
+    elif name.suffix == ".em":
+        # as above: emfile doesn't readily provide mmap for r/w therefore here
+        # it gets a little clumsy
+        hs = struct.Struct(''.join(emfile.specs.header_spec.values())) 
+        header, _ = emfile.read(name, header_only=True)
+        dtype = emfile.specs.dtype_spec[header["dtype"]]
+        shape = header['zdim'], header['ydim'], header['xdim']
+        fp = open(name, "r+b")
+        try:
+            mmap = np.memmap(fp, dtype=dtype, shape=shape, offset=hs.size)
+            yield mmap
+        finally:
+            fp.close()
+    else:
+        raise ValueError(f"unsupported file extension {name.suffix}")
 
 def tomo_size_from_mrc(fname):
     """Get tomogram size from mrcfile."""
