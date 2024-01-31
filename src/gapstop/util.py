@@ -82,7 +82,7 @@ def batch_params(tomo_list, template_name, outfile=None):
 
     out = pd.DataFrame()
     for i,tn in enumerate(nums):
-        out  = out.append(template, ignore_index=True)
+        out  = pd.concat([out, template], ignore_index=True)
         fill = f"{tn:0>{len(tok)-1}d}"
         out.loc[i, ["tomo_name", "tomo_num"]] = (
             name.replace(tok, fill),
