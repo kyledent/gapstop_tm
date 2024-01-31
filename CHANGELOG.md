@@ -15,6 +15,9 @@
 
 - move temporary storage from parallel hdf5 to simplified tile storage
   removing the dependency on h5py (and the parallel-io feature)
+- interpret `noise-corr` parameter as boolean. This removes the capability
+  to have more than 1 noise-corr iteration but can result in significant
+  speedup.
 
 ## [0.1]
 
