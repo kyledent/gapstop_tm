@@ -36,7 +36,7 @@ _params_fields = {
     'calc_exp':        bool,
     'calc_ctf':        bool,
     'apply_laplacian': bool,
-    'noise_corr':      float,
+    'noise_corr':      bool,
     'fourier_crop':    bool,
     'scoring_fcn':     str,
     'write_raw':       bool,
@@ -59,7 +59,7 @@ _defaults = {
     'calc_exp':        True,
     'calc_ctf':        True,
     'apply_laplacian': False,
-    'noise_corr':      1.0,
+    'noise_corr':      True,
     'anglist_order':  'zxz',
 }
 

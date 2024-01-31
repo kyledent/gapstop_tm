@@ -5,7 +5,7 @@ from gapstop.pr import init_phase_randomization
 
 
 def test_pr():
-    p = {"noise_corr": 3,
+    p = {"noise_corr": True,
          "lp_rad": 30.,
          "hp_rad": 3.,
          "lp_sigma": 1.,
@@ -16,6 +16,10 @@ def test_pr():
     tmpl_bpf = bpf[0]
 
     pr_tmpl = init_phase_randomization(tmpl, tmpl_bpf, p)
-    assert len(pr_tmpl) == p["noise_corr"]
+    assert pr_tmpl.ndim == 2
+
+    p["noise_corr"] = False
+    pr_tmpl = init_phase_randomization(tmpl, tmpl_bpf, p)
+    assert pr_tmpl is None
 
     #TODO: add some more tests here?

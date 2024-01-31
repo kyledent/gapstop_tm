@@ -9,6 +9,8 @@ from functools import partial
 
 import jax.numpy as np
 from jax import vmap, pmap, lax
+from jax._src.lax.parallel import pargmax
+from jax.lax import pmax
 
 from .read_tm_tiles import read_tm_tiles
 from .rotation import rotate_volume
@@ -104,11 +106,25 @@ def _calculate_flcf(mref, mask, conjTarget, conjTarget2):
 
     return cc_map
 
-@partial(
-    vmap,
-    in_axes=(None,) * 7 + (0, None),
-    out_axes=(None,0),
-)
+def _prepare_tmpl(euler, tmpl, rot_mask, tmpl_filt, padsize):
+    """Rotate template and mask."""
+    
+    rot_tmpl = rotate_volume(tmpl, euler)
+    rot_tmpl = np.real(np.fft.ifftn(np.fft.fftn(rot_tmpl) * tmpl_filt))
+    rot_tmpl = np.pad(rot_tmpl, padsize)
+    rot_tmpl = _normalize_under_mask(rot_tmpl, rot_mask)
+
+    return rot_tmpl
+
+def _prepare_mask(euler, mask, padsize):
+    """Rotate template and mask."""
+    
+    rot_mask = rotate_volume(mask, euler)
+    rot_mask = np.where(rot_mask < np.exp(-2.0), 0.0, rot_mask)
+    rot_mask = np.pad(rot_mask, padsize)
+
+    return rot_mask
+
 def _calculate_scores(
     euler,
     tmpl,
@@ -120,49 +136,26 @@ def _calculate_scores(
     pr_tmpl = None,
     scoring_fcn = None,
 ):
-    """Computing scores mapped over angles and noise-maps."""
+    """Computing scores mapped over angles."""
 
-    # Rotate volumes
-    rot_tmpl = rotate_volume(tmpl, euler)
-    rot_mask = rotate_volume(mask, euler)
-    rot_mask = np.where(rot_mask < np.exp(-2.0), 0.0, rot_mask)
+    rot_mask = _prepare_mask(euler, mask, padsize)
+    rot_tmpl = _prepare_tmpl(euler, tmpl, rot_mask, tmpl_filt, padsize)
+    score    = _calculate_flcf(rot_tmpl, rot_mask, conj_tile, conj_tile2)
 
-    # Filter rotated template
-    rot_tmpl = np.real(np.fft.ifftn(np.fft.fftn(rot_tmpl) * tmpl_filt))
-
-    # Pad rotated volumes
-    rot_tmpl = np.pad(rot_tmpl, padsize)
-    rot_mask = np.pad(rot_mask, padsize)
-
-    # Normalize under mask
-    rot_tmpl = _normalize_under_mask(rot_tmpl, rot_mask)
-
-    # Calculate CC
-    score_map = _calculate_flcf(rot_tmpl, rot_mask, conj_tile, conj_tile2)
-
-    # Calculate SCF
     if scoring_fcn == "scf":
         acf         = _autocorrelation(rot_tmpl, rot_mask)
         acf         = _normalize_under_mask(acf, rot_mask)
-        conj_score  =  np.conj(np.fft.fftn(score_map))
-        conj_score2 =  np.conj(np.fft.fftn(score_map**2))
-        score_map   = _calculate_flcf(acf, rMask, conj_score, conj_score2)
+        conj_score  =  np.conj(np.fft.fftn(score))
+        conj_score2 =  np.conj(np.fft.fftn(score**2))
+        score       = _calculate_flcf(acf, rot_mask, conj_score, conj_score2)
 
-    # Calculate noise correlation
-    noise_map = np.zeros_like(score_map)[np.newaxis,:]
     if not pr_tmpl is None:
-        # Rotate and filter
-        rra_tmpl = rotate_volume(pr_tmpl, euler)
-        rra_tmpl = np.real(np.fft.ifftn(np.fft.fftn(rra_tmpl) * tmpl_filt))
-        rra_tmpl = np.pad(rra_tmpl, padsize)
+        rra_tmpl = _prepare_tmpl(euler, pr_tmpl, rot_mask, tmpl_filt, padsize)
+        noise    = _calculate_flcf(rra_tmpl, rot_mask, conj_tile, conj_tile2)
+    else:
+        noise = None
 
-        # Normalize under mask
-        rra_tmpl = _normalize_under_mask(rra_tmpl, rot_mask)
-
-        # Calculate CC
-        noise_map = _calculate_flcf(rra_tmpl, rot_mask, conj_tile, conj_tile2)
-
-    return score_map, noise_map
+    return score, noise
 
 def _prepare_tiles_tm(tile, tile_filt, apply_laplacian=False):
     """Prepare tiles tm without posf interface."""
@@ -207,38 +200,39 @@ def _stopgap_parallel_tm(
         apply_laplacian,
     )
 
-    # scores as function of angles
-    eval_scores = lambda x: _calculate_scores(
-        x,
-        tmpl,
-        mask,
-        padsize,
-        conj_tile,
-        conj_tile2,
-        tmpl_filt,
-        pr_tmpl,
-        scoring_fcn,
-    )
-
-    zeros  = np.zeros_like(tile)
-
-    def _agg(carry, i):
-        """scan-collate scores/angles/noise with lax.scan."""
-        scores, angles, noise = carry
-        scores_, noise_ = eval_scores(ang_list[i])
-        scores_  = lax.max(scores_, scores)
-        max_idx   = lax.argmax(np.stack([scores, scores_]), 0, np.int32)
-        angles_  = np.where(max_idx == 1, i, angles)
-        noise_, _  = lax.scan(
-            lambda a,b: (lax.max(a,b), None),
-            zeros-2,
-            np.vstack([noise[np.newaxis,:], noise_])
+    def _agg(carry, euler):
+        """scan-reduce scores/angles/noise with lax.scan."""
+        # current values
+        score, angles, noise, i = carry
+        # new values
+        _score, _noise = _calculate_scores(
+            euler,
+            tmpl,
+            mask,
+            padsize,
+            conj_tile,
+            conj_tile2,
+            tmpl_filt,
+            pr_tmpl,
+            scoring_fcn,
         )
-        return (scores_, angles_, noise_), None
+        # update
+        _score = np.stack([score, _score])
+        score = np.max(_score, 0)
+        max_idx = lax.argmax(_score, 0, np.int32)
+        angles  = np.where(max_idx == 1, i , angles)
+        if not pr_tmpl is None:
+            noise = np.maximum(noise, _noise)
+        return (score, angles, noise, i + 1), None
 
-    # init scan with (scores, angles, noise)
-    init   = (zeros-2, zeros.astype(np.int32)-1, zeros-2)
-    (scores, angles, noise), _ = lax.scan(_agg, init, np.arange(len(ang_list)))
+    # init scan with (scores, angles, noise, idx)
+    init   = (
+        np.zeros_like(tile) - 2,
+        np.zeros_like(tile, dtype=np.int32) - 1,
+        None if pr_tmpl is None else np.zeros_like(tile) - 2,
+        0,
+    )
+    (scores, angles, noise, _), _ = lax.scan(_agg, init, ang_list)
 
     # apply noise corrections
     scores_raw = scores
@@ -258,7 +252,7 @@ def stopgap_parallel_tm(
     c,
     tilesize,
     pr_tmpl,
-    tile_nums
+    tile_nums,
 ):
     """Dispatch score calculation over a batch of tiles.
 
