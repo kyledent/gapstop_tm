@@ -12,7 +12,7 @@ using [JAX](https://github.com/google/jax).
 
 Gapstop can be installled with pip:
 ```bash
-pip install "gapstop @ git+https://gitlab.mpcdf.mpg.de/bturo/sg_tm_gpu.git"
+pip install "gapstop @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
 ```
 
 ### Dependencies
@@ -28,7 +28,7 @@ Gapstop requires the following dependencies:
 * `jax` and `jaxlib`. A CPU-only version of gapstop can be readily
   installed by specifying the optional `[cpu]` dependency, e.g.:
   ```bash
-  pip install "gapstop[cpu] @ git+https://gitlab.mpcdf.mpg.de/bturo/sg_tm_gpu.git"
+  pip install "gapstop[cpu] @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
   ```
   To use a GPU enabled version, please refer to the
   [jax documentation ](https://jax.readthedocs.io/en/latest) for
@@ -46,4 +46,4 @@ gapstop run_tm [-n <num_tiles>] [--random-seed <random_seed>] param_name
 ```
 
 For a more detailed introduction please have a look at the
-[documentation](https://bturo.pages.mpcdf.de/sg_tm_gpu/index.html).
+[documentation](https://bturo.pages.mpcdf.de/gapstop_tm/index.html).
