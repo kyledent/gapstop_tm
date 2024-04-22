@@ -22,7 +22,7 @@ from .setup import setup
 from .util import tomo_size_from_mrc, mmap_volume, init_volume
 from .config import read_params
 from .log import logrotate
-from .storage import TileStore
+from .storage import TileStore, TileQueue
 from .dd import TileIdx
 from . import __version__
 
@@ -105,18 +105,8 @@ def _write_maps_cryo_format(
     if rmtmp:
         print("\n  Cleaning up temporary output")
         tilestore.remove()
-
-def _parallel_prepare_tiles(rank, n_ranks, n_tiles=None):
-    """Distribute tiles in batches and return iterator over local batches."""
-    batch_size = jax.device_count()
-    n_tiles    = n_ranks * batch_size if n_tiles is None else n_tiles
-    batches    = np.array_split(np.arange(n_tiles), np.ceil(n_tiles/batch_size))
-    my_batches = np.array_split(np.arange(len(batches)), n_ranks)[rank]
-    def _iterbatches():
-        for batch_idx in my_batches:
-            yield batches[batch_idx]
-
-    return n_tiles, _iterbatches()
+        os.remove(outdir / f"queue_{idx}.queue")
+        os.remove(outdir / f"queue_{idx}.queue.lock")
 
 def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
     """'single-line' template matching.
@@ -133,8 +123,9 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
         random seed used for deterministic simulation setup during testing.
     """
 
-    rank    = comm.Get_rank()
-    n_ranks = comm.Get_size()
+    rank       = comm.Get_rank()
+    n_ranks    = comm.Get_size()
+    batch_size = jax.device_count()
 
     outdir = pathlib.Path(params["outputdir"])
 
@@ -166,13 +157,15 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
         print(f"gapstop: template matching (version {__version__})")
         print("\n-- Backend:")
         print(f"tm is running on {jax.default_backend()}")
-        print(f"tiles are batched over {jax.device_count()} device(s) per rank")
+        print(f"tiles are batched over {batch_size} device(s) per rank")
 
         print("\n-- Parameters:")
         print(params.to_string())
 
-    # process tiles
-    n_tiles, batch_iter = _parallel_prepare_tiles(rank, n_ranks, n_tiles)
+    # setup parallel tile queue
+    n_tiles   = n_ranks * batch_size if n_tiles is None else n_tiles
+    queuename = outdir / f"queue_{idx}"
+    tilequeue = TileQueue(queuename, n_tiles, comm)
 
     # preprocessing
     if rank == 0:
@@ -208,7 +201,7 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
         tic = time.time()
         print("\n-- Computing scores...")
 
-    for batch in batch_iter:
+    for batch in tilequeue.process(batch_size):
         # dispatch score computation over batch
         scores, angles, noise, raw = stopgap_parallel_tm(
             params,
