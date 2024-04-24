@@ -1,5 +1,6 @@
 import subprocess
 import os
+import json
 
 import numpy as np
 import emfile
@@ -52,3 +53,67 @@ def test_gapstop(test_data):
 
     assert np.all(np.abs(ref_coords - max_coords) <= 1)
     assert np.all(np.abs(ref_angles - max_angles) == 0)
+
+def test_restart(request, test_data_mini):
+    """test restart."""
+    # test data
+    td = test_data_mini
+    wdir  = test_data_mini.path
+    params = wdir / "tm_param.star"
+    
+    cmd = [
+        "gapstop",
+        "run_tm",
+        "-n",
+        "5",
+        "--no-cleanup",
+        "--random-seed",
+        "42",
+        str(params)
+    ]
+
+    r = subprocess.run(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False
+    )
+    assert r.returncode == 0
+
+    # remember results
+    scores = emfile.read(wdir / "outputs" / "scores_0_10.em")[1]
+    angles = emfile.read(wdir / "outputs" / "angles_0_10.em")[1]
+
+    # mock missing tiles
+    queuename = wdir / "outputs" / "queue_0"
+    with open(queuename, "r") as fp:
+        queue = json.load(fp)
+    queue["finished"] = 0b11000
+    with open(queuename, "w") as fp:
+        json.dump(queue, fp)
+
+    # restart
+    cmd = [
+        "gapstop",
+        "run_tm",
+        "-n",
+        "5",
+        "--restart",
+        "--random-seed",
+        "42",
+        str(params)
+    ]
+
+    r = subprocess.run(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False
+    )
+    assert r.returncode == 0
+
+    scores_re = emfile.read(wdir / "outputs" / "scores_0_10.em")[1]
+    angles_re = emfile.read(wdir / "outputs" / "angles_0_10.em")[1]
+
+    assert np.all(scores == scores_re)
+    assert np.all(angles == angles_re)
