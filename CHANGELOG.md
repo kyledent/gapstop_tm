@@ -2,6 +2,17 @@
 
 ## [unreleased]
 
+### Added
+
+- possibility to restart unfinished runs.
+
+### Changed
+
+- move from precomputed distribution of tiles onto mpi-ranks to a file based
+  tile queue. It simplifies restart functionlity and will allow a more flexible
+  choice of the number of ranks and will simplify running gapstop on non-
+  homogeneous systems.
+
 ## [0.2]
 
 ### Added

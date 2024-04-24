@@ -1,9 +1,87 @@
 """Storage for gapstop."""
 import os
 import pathlib
+import json
 
 import numpy as np
+import fasteners
 
+class TileQueue:
+    """Simple tile management queue for parallel processesing."""
+    def __init__(self, name, n, comm, overwrite=True):
+        self.name = pathlib.Path(name)
+        self.lock = fasteners.InterProcessLock(
+            self.name.with_suffix(".lock")
+        )
+        if comm.Get_rank() == 0:
+            if overwrite:
+                queue = {
+                    "pending": int("1"*n, 2),
+                    "finished": 0,
+                    "n_tiles": n,
+                }
+                with open(self.name, "w") as fp:
+                    json.dump(queue, fp)
+            else:
+                # get unfinished items
+                with open(self.name, "r") as fp:
+                    queue = json.load(fp)
+                n = queue["n_tiles"]
+                queue["pending"] = int("1"*n, 2) - queue["finished"]
+                with open(self.name, "w") as fp:
+                    json.dump(queue, fp)
+        comm.Barrier()
+
+    def _pop(self,n):
+        t = []
+        with self.lock:
+            with open(self.name, "r") as fp:
+                queue = json.load(fp)
+
+            q  = queue["pending"]
+            ti = q.bit_length() - 1
+            for i in range(n):
+                ti = q.bit_length() - 1
+                if ti < 0:
+                    break
+                q -= (1 << ti)
+                t.append(ti)
+
+            queue["pending"] = q
+            with open(self.name, "w") as fp:
+                json.dump(queue, fp)
+
+        return t
+
+    def _finish(self, t):
+        if not isinstance(t, list):
+            t = [t]
+        with self.lock:
+            with open(self.name, "r") as fp:
+                queue = json.load(fp)
+                for ti in t:
+                    queue["finished"] += (1<<ti)
+            with open(self.name, "w") as fp:
+                json.dump(queue, fp)
+
+    def process(self, n):
+        t = self._pop(n)
+        while len(t) != 0:
+            yield t
+            self._finish(t)
+            t = self._pop(n)
+
+    def n_tiles(self):
+        with open(self.name, "r") as fp:
+            return json.load(fp)["n_tiles"]
+
+    def status(self):
+        with open(self.name, "r") as fp:
+            queue = json.load(fp)
+        queue["pending"]  = queue["pending"].bit_count()
+        queue["finished"] = queue["finished"].bit_count()
+        return queue
+            
 class TiledDataset:
     """Dataset that is stored as tiles in the filesystem.
 

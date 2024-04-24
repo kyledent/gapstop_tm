@@ -22,7 +22,7 @@ from .setup import setup
 from .util import tomo_size_from_mrc, mmap_volume, init_volume
 from .config import read_params
 from .log import logrotate
-from .storage import TileStore
+from .storage import TileStore, TileQueue
 from .dd import TileIdx
 from . import __version__
 
@@ -105,20 +105,17 @@ def _write_maps_cryo_format(
     if rmtmp:
         print("\n  Cleaning up temporary output")
         tilestore.remove()
+        os.remove(outdir / f"queue_{idx}.lock")
 
-def _parallel_prepare_tiles(rank, n_ranks, n_tiles=None):
-    """Distribute tiles in batches and return iterator over local batches."""
-    batch_size = jax.device_count()
-    n_tiles    = n_ranks * batch_size if n_tiles is None else n_tiles
-    batches    = np.array_split(np.arange(n_tiles), np.ceil(n_tiles/batch_size))
-    my_batches = np.array_split(np.arange(len(batches)), n_ranks)[rank]
-    def _iterbatches():
-        for batch_idx in my_batches:
-            yield batches[batch_idx]
-
-    return n_tiles, _iterbatches()
-
-def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
+def _run_tm(
+    idx,
+    params,
+    n_tiles,
+    random_seed, 
+    comm=MPI.COMM_WORLD,
+    restart=False,
+    cleanup=True,
+    ):
     """'single-line' template matching.
 
     Parameters
@@ -131,10 +128,13 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
         Number of tiles the tomogram is decomposed into.
     random_seed: int or None
         random seed used for deterministic simulation setup during testing.
+    restart: bool
+        whether to restart from previous queue.
     """
 
-    rank    = comm.Get_rank()
-    n_ranks = comm.Get_size()
+    rank       = comm.Get_rank()
+    n_ranks    = comm.Get_size()
+    batch_size = jax.device_count()
 
     outdir = pathlib.Path(params["outputdir"])
 
@@ -166,13 +166,37 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
         print(f"gapstop: template matching (version {__version__})")
         print("\n-- Backend:")
         print(f"tm is running on {jax.default_backend()}")
-        print(f"tiles are batched over {jax.device_count()} device(s) per rank")
+        print(f"tiles are batched over {batch_size} device(s) per rank")
 
         print("\n-- Parameters:")
         print(params.to_string())
 
-    # process tiles
-    n_tiles, batch_iter = _parallel_prepare_tiles(rank, n_ranks, n_tiles)
+    # setup parallel tile queue
+    queuename = outdir / f"queue_{idx}"
+    # check restart
+    if restart and queuename.exists():
+        tilequeue = TileQueue(queuename, n_tiles, comm, overwrite=False)
+        state     = tilequeue.status()
+        total     = state["n_tiles"]
+        pending   = state["pending"]
+        if pending == 0:
+            if rank == 0:
+                print("\nLine {idx} already complete. Skipping restart ...")
+            return 0
+        if rank == 0:
+            msg = f"\nRestarting calculations for {pending} pending tiles "\
+                  f"from {total} total tiles."
+            print(msg)
+            if (not n_tiles is None) and (not n_tiles == total):
+                warnings.warn(
+                    f"Restart is ignoring explicitly given '--ntiles = {n_tiles}'",
+                    category=RuntimeWarning,
+                )
+        n_tiles = total
+    else:
+        #TODO: backup existing output to prevent accidental overwriting?
+        n_tiles   = n_ranks * batch_size if n_tiles is None else n_tiles
+        tilequeue = TileQueue(queuename, n_tiles, comm)
 
     # preprocessing
     if rank == 0:
@@ -208,7 +232,7 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
         tic = time.time()
         print("\n-- Computing scores...")
 
-    for batch in batch_iter:
+    for batch in tilequeue.process(batch_size):
         # dispatch score computation over batch
         scores, angles, noise, raw = stopgap_parallel_tm(
             params,
@@ -252,10 +276,16 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
             tilestore,
             tidx,
             inp["pixelsize"],
-            True,
+            cleanup,
         )
 
-def template_match(param_name, n_tiles=None, random_seed=None):
+def template_match(
+    param_name,
+    n_tiles=None,
+    random_seed=None,
+    restart=False,
+    cleanup=True,
+    ):
     """Run template matching.
 
     Starts template matching.
@@ -268,6 +298,10 @@ def template_match(param_name, n_tiles=None, random_seed=None):
         Number of tiles the tomogram is decomposed into.
     random_seed: int or None
         random seed used for deterministic simulation setup during testing.
+    restart: bool
+        whether to restart to process unfinished tiles
+    cleanup: bool
+        cleanup temporary output files
     """
 
     # parallel setup
@@ -293,4 +327,4 @@ def template_match(param_name, n_tiles=None, random_seed=None):
         return 1
 
     for idx, line in params.iterrows():
-        _run_tm(idx, line, n_tiles, random_seed, comm)
+        _run_tm(idx, line, n_tiles, random_seed, comm, restart, cleanup)

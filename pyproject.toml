@@ -15,6 +15,7 @@ dependencies = [
     "starfile",
     "mpi4py",
     "sympy",
+    "fasteners",
 ]
 
 [project.optional-dependencies]
