@@ -9,9 +9,9 @@ import fasteners
 class TileQueue:
     """Simple tile management queue for parallel processesing."""
     def __init__(self, name, n, comm, overwrite=True):
-        self.name = pathlib.Path(name).with_suffix(".queue")
+        self.name = pathlib.Path(name)
         self.lock = fasteners.InterProcessLock(
-            self.name.with_suffix(".queue.lock")
+            self.name.with_suffix(".lock")
         )
         if comm.Get_rank() == 0:
             if overwrite:
@@ -26,6 +26,7 @@ class TileQueue:
                 # get unfinished items
                 with open(self.name, "r") as fp:
                     queue = json.load(fp)
+                n = queue["n_tiles"]
                 queue["pending"] = int("1"*n, 2) - queue["finished"]
                 with open(self.name, "w") as fp:
                     json.dump(queue, fp)
@@ -70,6 +71,17 @@ class TileQueue:
             self._finish(t)
             t = self._pop(n)
 
+    def n_tiles(self):
+        with open(self.name, "r") as fp:
+            return json.load(fp)["n_tiles"]
+
+    def status(self):
+        with open(self.name, "r") as fp:
+            queue = json.load(fp)
+        queue["pending"]  = queue["pending"].bit_count()
+        queue["finished"] = queue["finished"].bit_count()
+        return queue
+            
 class TiledDataset:
     """Dataset that is stored as tiles in the filesystem.
 

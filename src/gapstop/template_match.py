@@ -105,10 +105,17 @@ def _write_maps_cryo_format(
     if rmtmp:
         print("\n  Cleaning up temporary output")
         tilestore.remove()
-        os.remove(outdir / f"queue_{idx}.queue")
-        os.remove(outdir / f"queue_{idx}.queue.lock")
+        os.remove(outdir / f"queue_{idx}.lock")
 
-def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
+def _run_tm(
+    idx,
+    params,
+    n_tiles,
+    random_seed, 
+    comm=MPI.COMM_WORLD,
+    restart=False,
+    cleanup=True,
+    ):
     """'single-line' template matching.
 
     Parameters
@@ -121,6 +128,8 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
         Number of tiles the tomogram is decomposed into.
     random_seed: int or None
         random seed used for deterministic simulation setup during testing.
+    restart: bool
+        whether to restart from previous queue.
     """
 
     rank       = comm.Get_rank()
@@ -163,9 +172,31 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
         print(params.to_string())
 
     # setup parallel tile queue
-    n_tiles   = n_ranks * batch_size if n_tiles is None else n_tiles
     queuename = outdir / f"queue_{idx}"
-    tilequeue = TileQueue(queuename, n_tiles, comm)
+    # check restart
+    if restart and queuename.exists():
+        tilequeue = TileQueue(queuename, n_tiles, comm, overwrite=False)
+        state     = tilequeue.status()
+        total     = state["n_tiles"]
+        pending   = state["pending"]
+        if pending == 0:
+            if rank == 0:
+                print("\nLine {idx} already complete. Skipping restart ...")
+            return 0
+        if rank == 0:
+            msg = f"\nRestarting calculations for {pending} pending tiles "\
+                  f"from {total} total tiles."
+            print(msg)
+            if (not n_tiles is None) and (not n_tiles == total):
+                warnings.warn(
+                    f"Restart is ignoring explicitly given '--ntiles = {n_tiles}'",
+                    category=RuntimeWarning,
+                )
+        n_tiles = total
+    else:
+        #TODO: backup existing output to prevent accidental overwriting?
+        n_tiles   = n_ranks * batch_size if n_tiles is None else n_tiles
+        tilequeue = TileQueue(queuename, n_tiles, comm)
 
     # preprocessing
     if rank == 0:
@@ -245,10 +276,16 @@ def _run_tm(idx, params, n_tiles, random_seed, comm=MPI.COMM_WORLD):
             tilestore,
             tidx,
             inp["pixelsize"],
-            True,
+            cleanup,
         )
 
-def template_match(param_name, n_tiles=None, random_seed=None):
+def template_match(
+    param_name,
+    n_tiles=None,
+    random_seed=None,
+    restart=False,
+    cleanup=True,
+    ):
     """Run template matching.
 
     Starts template matching.
@@ -261,6 +298,10 @@ def template_match(param_name, n_tiles=None, random_seed=None):
         Number of tiles the tomogram is decomposed into.
     random_seed: int or None
         random seed used for deterministic simulation setup during testing.
+    restart: bool
+        whether to restart to process unfinished tiles
+    cleanup: bool
+        cleanup temporary output files
     """
 
     # parallel setup
@@ -286,4 +327,4 @@ def template_match(param_name, n_tiles=None, random_seed=None):
         return 1
 
     for idx, line in params.iterrows():
-        _run_tm(idx, line, n_tiles, random_seed, comm)
+        _run_tm(idx, line, n_tiles, random_seed, comm, restart, cleanup)

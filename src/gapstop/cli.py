@@ -18,7 +18,13 @@ This application can be used for stopgap template matching.
 def _tm(args):
     """Lazy-load tm only at tm-dispatch so cli can work without MPI."""
     tm = importlib.import_module(".template_match", "gapstop")
-    tm.template_match(args.params, args.ntiles, args.random_seed)
+    tm.template_match(
+        args.params,
+        args.ntiles,
+        args.random_seed,
+        args.restart,
+        args.cleanup,
+    )
 
 def _batch_params(args):
     """Create multiline params from tomo-batch."""
@@ -75,6 +81,17 @@ def sg_tm():
         "--random-seed",
         help="(optional) random seed used for testing.",
         type=int,
+    )
+    run_tm.add_argument(
+        "--restart",
+        help="(optional) restart unfinished previous runs.",
+        action="store_true",
+    )
+    run_tm.add_argument(
+        "--cleanup",
+        help="whether to keep temporary output files for debugging.",
+        action=argparse.BooleanOptionalAction,
+        default=True,
     )
     run_tm.set_defaults(func=_tm)
 
