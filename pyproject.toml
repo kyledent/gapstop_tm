@@ -22,10 +22,10 @@ dependencies = [
 tests = ["pytest>=7.1", "jax[cpu]>=0.4.13"]
 cpu   = ["jax[cpu]>=0.4.13"]
 docs  = [
-    "sphinx",
-    "sphinx-copybutton",
-    "sphinxcontrib-programoutput",
-    "pydata_sphinx_theme",
+    "sphinx==7.2.6",
+    "sphinx-copybutton==0.5.2",
+    "sphinxcontrib-programoutput==0.17",
+    "pydata_sphinx_theme==0.13.3",
 ]
 
 [project.scripts]

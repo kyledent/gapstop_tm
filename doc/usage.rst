@@ -91,5 +91,3 @@ values are 'legacy' (replicating the original matlab source), 'legacy\_fix'
 more balanced than the legacy version). By default, currently 'legacy\_fix'
 is set but the idea is to swith to new in the near future.
 
-.. toctree::
-   :maxdepth: 2
