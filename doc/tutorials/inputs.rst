@@ -1,0 +1,4 @@
+.. _inputs:
+
+Inputs preparation
+==================

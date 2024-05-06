@@ -18,6 +18,7 @@ author = "gapstop authors"
 extensions = [
     "sphinx_copybutton",
     "sphinxcontrib.programoutput",
+    "sphinx_design",
 ]
 
 # -- General configuration ---------------------------------------------------
@@ -154,7 +155,6 @@ html_sidebars = {
     "index": [],
     "installation": [],
     "search": [],
-    "usage": [],
     "**": ["sidebar_no_caption.html"],
 }
 

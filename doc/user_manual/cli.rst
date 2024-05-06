@@ -1,7 +1,7 @@
-.. _usage:
+.. _cli:
 
-User manual
-===========
+Command Line Interface
+======================
 
 gapstop is controlled via the command line interface *gapstop*. See
 
