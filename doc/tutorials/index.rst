@@ -6,7 +6,7 @@
 
    Dataset <dataset>
    Inputs preparation <inputs>
-   Running GAPSTOP(TM) <run_gapstop>
+   Running GAPSTOP™ <run_gapstop>
    Results evaluation <results_eval>
 
 
@@ -14,19 +14,22 @@ Tutorial
 ========
 
 
-`Dataset <dataset>`_
---------------------
-The section describes the content on the tutorial dataset.
+`Dataset <dataset.html>`_
+-------------------------
+The section describes the content of the tutorial dataset.
 
 
-`Inputs preparation <inputs>`_
-------------------------------
+`Inputs preparation <inputs.html>`_
+-----------------------------------
+The section shows how to prepare some of the necessary inputs using the `cryoCAT <https://github.com/turonova/cryocat>`_
+package.
 
 
-`Running GAPSTOP(TM) <run_gapstop>`_
-------------------------------------
+`Running GAPSTOP™ <run_gapstop.html>`_
+-----------------------------------------
+The section describes how to run `gapstop`.
 
 
-`Results evaluation <results_eval>`_
-------------------------------------
-
+`Results evaluation <results_eval.html>`_
+-----------------------------------------
+The section describes how to evaluate the results and create a particle list from the scores maps.

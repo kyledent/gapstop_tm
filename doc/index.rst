@@ -40,14 +40,14 @@ The template matching in **GAPSTOP**:sup:`TM` is algorithmically based on
 `STOPGAP <https://github.com/wan-lab-vanderbilt/STOPGAP>`_ developed by W. Wan's lab. For more details please read
 the original `STOPGAP publication <https://doi.org/10.1107/S205979832400295X>`_. To fully
 exploit the capabilities of the software we recommend to read the manuscript parameters optimization by
-`Leon-Cruz et al. <https://www.biorxiv.org/content/10.1101/2023.09.05.556310v1>`_ and to perform in silico template
+`Leon-Cruz et al. <https://link.springer.com/article/10.1038/s41467-024-47839-8>`_ and to perform in silico template
 analysis in `cryoCAT <https://cryocat.readthedocs.io/latest/tutorials/peak_analysis/peak_analysis.html>`_.
 
 Citation
 --------
 To cite **GAPSTOP**:sup:`TM` please refer to original STOPGAP manuscript by `Wan et al.
-<doi:https://doi.org/10.1107/S205979832400295X>`_ as well as to 
-`Leon-Cruz et al. <https://www.biorxiv.org/content/10.1101/2023.09.05.556310v1>`_.
+<https://doi.org/10.1107/S205979832400295X>`_ as well as to 
+`Leon-Cruz et al. <https://link.springer.com/article/10.1038/s41467-024-47839-8>`_.
 
 
 .. grid:: 1 1 3 3
@@ -78,7 +78,7 @@ To cite **GAPSTOP**:sup:`TM` please refer to original STOPGAP manuscript by `Wan
         :class-card: intro-card
         :shadow: md
 
-        The tutorial shows all steps necessary to prepare inputs, run GAPSTOP(TM) and analyze the results.
+        The tutorial shows all steps necessary to prepare inputs, run GAPSTOP™ and analyze the results.
 
         +++
     

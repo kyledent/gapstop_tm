@@ -11,6 +11,11 @@ outputdir
   - Path to the directory where the outputs should be stored. If the specified directory does not exist, it will be created.
   - Type: string
   - Optional parameter - default value is outputs/
+vol_ext
+  - Type of the format in which the resuls will be written out. The supported formats are EM and MRC.
+  - Type: string
+  - Allowed values: ".em" or ".mrc"
+  - Optional parameter - default is ".em"
 tomo_name
   - Tomogram name (including the path in case the file is not in the rootdir).
   - Type: string
@@ -60,7 +65,7 @@ angincr
   - Examples: 10 (for 10 degrees sampling) or 20.5 (for 20.5 degrees sampling)
   - Optional parameter - if not specified the anglist_name has to be set in the parameter file (see above).
 angiter
-  - Out-of-plane angular iterations in degrees. Defines the total cone angle to be sampled as  angincr*angiter*2 
+  - Out-of-plane angular iterations in degrees. Defines the total cone angle to be sampled as angincr*angiter 
     (the maximum should be 180 degrees for the full sphere). In "zxz" Euler convention influences the theta (x) and 
     psi (z2) angles. 
   - Type: integer
@@ -75,7 +80,7 @@ phi_angincr
   - Optional parameter - if not specified it will be set to the same value as angincr parameter.
   - Used only if anglist_name is not specified.
 phi_angiter
-  - In-plane angular iterations. Defines the total in-plane angle to be sampled as phi_angincr*phi_angiter*2 (the 
+  - In-plane angular iterations. Defines the total in-plane angle to be sampled as phi_angincr*phi_angiter (the 
     maximum should be 180 degrees for the full circle). In "zxz" Euler convention influences the phi (z1) angle. 
   - Type: integer
   - Examples: 5 (with phi_angincr of 10 it will sample the in-plane angle of 100 degrees)   
@@ -164,3 +169,19 @@ tiling
   - Optional parameter - default is currently "legacy_fix" but will be changed to "new"
 
 
+**IMPORTANT**:  You have to either use `anglist_name` or the angles parameters (`angincr`, 
+`angiter`, `phi_angincr`, `phi_angiter`). If you keep both options in the parameter file the TM will run however it 
+will produce outputs with zero values  ("black" volumes).
+
+Path specification
+------------------
+Each folder or file name can be specified either by a relative or an absolute path. All relative paths are evaluated
+w.r.t. the `rootdir` parameter. For example, if `rootdir` is "/path/to/the/rootdir/" and a template is specified
+as "inputs/microtubule.em" (or "./inputs/microtubule.em") then the full path to the template will
+be "/path/to/the/rootdir/inputs/microtubule.em". IF the template is "microtubule.em" then the full path will be
+"/path/to/the/rootdir/microtubule.em". In case the `rootdir` is a relative path then the full path will be assembled
+w.r.t. to the folder from which you run `gapstop` command or, in case you run it on cluster and specify a working
+directory there, then the full path will be w.r.t. the working directory. For example, if the `rootdir` is 
+"./tm_tutorial/" and you run `gapstop` command from the folder "/path/to/my/current/folder/" the full path will be
+"/path/to/my/current/folder/tm_tutorial/" for the rootdir and all other relative paths in the parameter list will be
+assembled w.r.t. this path.

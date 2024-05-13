@@ -53,7 +53,7 @@ root_doc = "index"
 # master_doc = "index"
 
 # The suffix of source filenames.
-# source_suffix = [".rst"]
+# source_suffix = [".rst", ".ipynb"]
 
 # The encoding of source files.
 # source_encoding = "utf-8"

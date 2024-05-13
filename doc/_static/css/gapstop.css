@@ -76,7 +76,7 @@ html[data-theme=light] .highlight .kc {
 }
 
 .bd-sidebar-primary {
-  width: 20%;
+  width: 18%;
 }
 
 .bd-header .navbar-header-items {
@@ -89,7 +89,7 @@ input.search-icon{
   border: 1px solid rgb(153, 153, 153);
   border-bottom: 1px solid rgb(153, 153, 153);
   outline: none;
-  background-image: url('../cryocat_mglass_only.png');
+  background-image: url('../gapstop_mglass_only.png');
   background-size: 20px;
   background-repeat:no-repeat;
   background-position: 140px 2px;

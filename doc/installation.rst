@@ -4,7 +4,7 @@
 Installation
 ============
 
-GAPSTOP(TM) can be installled with pip:
+GAPSTOP™ can be installled with pip:
 
 .. code-block:: Bash
 
