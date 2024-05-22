@@ -14,6 +14,7 @@ import warnings
 import numpy as np
 import jax
 from mpi4py import MPI
+from mpi4py.util import pkl5
 import mrcfile
 import emfile
 
@@ -305,7 +306,7 @@ def template_match(
     """
 
     # parallel setup
-    comm = MPI.COMM_WORLD
+    comm = pkl5.Intracomm(MPI.COMM_WORLD)
     rank = comm.Get_rank()
 
     if rank == 0:
