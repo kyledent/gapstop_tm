@@ -9,9 +9,14 @@
 ### Changed
 
 - move from precomputed distribution of tiles onto mpi-ranks to a file based
-  tile queue. It simplifies restart functionlity and will allow a more flexible
+  tile queue. It simplifies restart functionality and will allow a more flexible
   choice of the number of ranks and will simplify running gapstop on non-
   homogeneous systems.
+
+### Fixed
+
+- reintroduced the mpi4py.util.pkl5.Intracomm wrapper that has been accidentally
+  removed by b3d2fb2a243c6f6adadb73d57717ca93f0b90832
 
 ## [0.2]
 
