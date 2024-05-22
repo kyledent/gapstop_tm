@@ -12,6 +12,9 @@
   tile queue. It simplifies restart functionality and will allow a more flexible
   choice of the number of ranks and will simplify running gapstop on non-
   homogeneous systems.
+- log files for the individual tasks given in the input parameters are now written
+  line-buffered, thus flushed more frequently giving a little more feedback
+  than the (potentially buffered) stdio.
 
 ### Fixed
 
