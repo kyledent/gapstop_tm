@@ -8,6 +8,8 @@ class _SplitLogger:
     def __init__(self, logname):
         self.stream  = stdout
         self.logfile = open(logname, "w")
+        # flush more frequently on the logfile
+        self.logfile.reconfigure(line_buffering=True)
 
     def write(self, data):
         """Write data to file and stream."""
