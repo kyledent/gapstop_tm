@@ -40,11 +40,11 @@ wedgelist_name
   - Example: wedge_list.star or /path/to/wedge/list/wedge_list.rec
 tmpl_name
   - Name of the template file. It can be in MRC or EM format. The constrast of the template has to correspond to the
-    tomogram. For more information see `Required inputs <req_inputs.html#template>`_.
+    tomogram. For more information see `Required inputs <req_inputs.html#template>`__.
   - Type: string
   - Example: template.em or template.mrc or /path/to/the/template.mrc
 mask_name
-  - Name of the mask. It can be in MRC or EM format. For more information see `Required inputs <req_inputs.html#mask>`_.
+  - Name of the mask. It can be in MRC or EM format. For more information see `Required inputs <req_inputs.html#mask>`__.
   - Type: string
   - Example: template.em or template.mrc or /path/to/the/template.mrc
 symmetry
@@ -54,7 +54,7 @@ symmetry
   - Optional parameter - default value is C1 (no symmetry)
 anglist_name
   - Name of the file with Euler angles specifying the rotations. For more information see 
-    `Required inputs <req_inputs.html#angle-list>`_.
+    `Required inputs <req_inputs.html#angle-list>`__.
   - Type: string
   - Examples: angles_5.txt or /path/to/the/angles_5.txt
   - Optional parameter - if not specified at least angincr has to be set in the parameter file (see below).
@@ -88,7 +88,7 @@ phi_angiter
   - Used only if anglist_name is not specified.
 anglist_order
   - Specifies the order in which the input angles are specified. For more information see 
-    `Required inputs <req_inputs.html#angle-list>`_ and `Differences to STOPGAP <sg_diff.html#euler-angles>`_
+    `Required inputs <req_inputs.html#angle-list>`__ and `Differences to STOPGAP <sg_diff.html#euler-angles>`__
   - Note that this parameter influences also the order in which the angle list is written out if it is generated
     on-the-fly during the TM.
   - Type: string
@@ -106,7 +106,7 @@ smap_name
 omap_name
   - Prefix of the name used to store angles map. The final name will be created as {prefix}_{template_num}_{tomo_number}.em.
     in similar way as for smap_name (see above). Note that the indices in angles maps are numbered from 0, see
-    `Differences to STOPGAP <sg_diff.html#angles-numbering>`_ for more information.
+    `Differences to STOPGAP <sg_diff.html#angles-numbering>`__ for more information.
   - Type: string
   - Examples: angles
   - Optional parameter - default is "angles"
