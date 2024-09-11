@@ -3,8 +3,8 @@ requires = ["setuptools", "setuptools_scm[toml]>=8.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gapstop"
-version = "0.0.1"
+name = "gapstop-tm"
+dynamic = ["version"]
 requires-python = ">=3.9"
 dependencies = [
     "numpy",
@@ -36,4 +36,4 @@ gapstop = "gapstop.cli:sg_tm"
 where = ["src"]
 
 [tool.setuptools_scm]
-write_to = "src/gapstop/_version.py"
+version_file = "src/gapstop/_version.py"
