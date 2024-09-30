@@ -1,4 +1,4 @@
-image: gitlab-registry.mpcdf.mpg.de/mpcdf/module-image
+image: gitlab-registry.mpcdf.mpg.de/mpcdf/ci-module-image/intel_2024_0-openmpi_4_1:latest
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/pip-cache"
@@ -15,8 +15,8 @@ workflow:
 tests:
   stage: test
   script:
-    - module load gcc/12 anaconda/3/2023.03 git
-      openmpi/4 h5py-mpi/3.8
+    - module load intel/2024.0 anaconda/3/2023.03 git
+      openmpi/4.1 h5py-mpi/3.10
     - export PATH=$PATH:/root/.local/bin
     - pip install -U --user pip
     - pip install -v --user .[tests]
@@ -25,8 +25,8 @@ tests:
 pages-test:
   stage: test
   script:
-    - module load gcc/12 anaconda/3/2023.03 git
-      openmpi/4 h5py-mpi/3.8
+    - module load intel/2024.0 anaconda/3/2023.03 git
+      openmpi/4.1 h5py-mpi/3.10
     - export PATH=$PATH:/root/.local/bin
     - pip install -U --user pip
     - pip install -v --user .[docs]
@@ -37,7 +37,7 @@ pages-test:
 pages:
   stage: deploy
   script:
-    - module load gcc/12 anaconda/3/2023.03 git
+    - module load intel/2024.0 anaconda/3/2023.03 git
       openmpi/4 h5py-mpi/3.8
     - export PATH=$PATH:/root/.local/bin
     - pip install -U --user pip
