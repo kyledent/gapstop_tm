@@ -38,7 +38,7 @@ pages:
   stage: deploy
   script:
     - module load intel/2024.0 anaconda/3/2023.03 git
-      openmpi/4 h5py-mpi/3.8
+      openmpi/4.1 h5py-mpi/3.10
     - export PATH=$PATH:/root/.local/bin
     - pip install -U --user pip
     - pip install -v --user .[docs]
