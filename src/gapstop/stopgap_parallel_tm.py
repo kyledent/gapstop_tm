@@ -8,27 +8,11 @@ import pathlib
 from functools import partial
 
 import jax.numpy as np
-from jax import vmap, pmap, lax
-from jax._src.lax.parallel import pargmax
-from jax.lax import pmax
+from jax import jit, lax, pmap
 
 from .read_tm_tiles import read_tm_tiles
 from .rotation import rotate_volume
 
-def _get_padsize(tile, padded_size):
-    """Non-jittable calculation of per-tile padsize.
-
-    Computing the padsize from the target tilesize and the size of the template
-    cannot be done inside a jit since the padsize would be depending on a
-    traced array.
-    """
-    pad    = np.array(padded_size) - np.array(tile.shape)
-    after  = pad // 2
-    before = after + ( pad % 2 )
-    # the following looks a little overly complicated but like this it
-    # works equally for jax.DeviceArray as well as numpy.ndarray
-    return tuple([(i.item(), j.item()) for i,j in zip(before, after)])
-    
 def _normalize_under_mask(vol, mask):
     """Normalize ref[mask] to standard normal distribution."""
 
@@ -177,8 +161,8 @@ def _prepare_tiles_tm(tile, tile_filt, apply_laplacian=False):
 
 @partial(
     pmap,
-    in_axes=(0,) + (None,) * 10,
-    static_broadcasted_argnums=[4,8,9],
+    in_axes=(0,) + (None,) * 9,
+    static_broadcasted_argnums=(4,8,9),
 )
 def _stopgap_parallel_tm(
     tile,
@@ -194,6 +178,7 @@ def _stopgap_parallel_tm(
 ):
     """Score calculation batched over tiles."""
 
+#    tile = tile[0]
     conj_tile, conj_tile2 = _prepare_tiles_tm(
         tile,
         tile_filt,
@@ -240,74 +225,5 @@ def _stopgap_parallel_tm(
         scores = (scores - noise) / ( 1.0 - noise )
         scores = np.where(scores > 0, scores, 0)
 
+#    return scores[None,:], angles[None,:], noise[None,:], scores_raw[None,:]
     return scores, angles, noise, scores_raw
-
-def stopgap_parallel_tm(
-    params,
-    angles,
-    tmpl,
-    mask,
-    tmpl_filt,
-    tile_filt,
-    c,
-    tilesize,
-    pr_tmpl,
-    tile_nums,
-):
-    """Dispatch score calculation over a batch of tiles.
-
-    Parameters
-    ----------
-    params: dict-like
-        stopgap parameters (legacy stopgap's 'p')
-    angles:
-        list of angles to scan over
-    tmpl: array
-        template
-    mask: array
-        template mask
-    tmpl_filt: array
-        template filter
-    tile_filt: array
-        tile filter
-    c: dict-like
-        tile extraction coordinates (legacy stopgap's 'o["c"]')
-    tilesize:
-        size of the tiles to compute
-    pr_tmpl: array
-        phase randomization
-    tile_nums: list
-        indices of tiles to batch compute per dispatch
-
-    Returns
-    -------
-    score_map: jax.DeviceArray
-        Array with (noise-corrected) correlation coefficients.
-    angle_map: jax.DeviceArray
-        Array with angles for maximal correlation coefficients.
-    noise_map: jax.DeviceArray
-        Array with maximal noise correction coefficients.
-    raw_score_map: jax.DeviceArray
-       Raw (uncorrected) correlation coefficients.
-    """
-    tiles = []
-    for tidx in tile_nums:
-      tiles.append(read_tm_tiles(params["tomo_name"], c, tilesize, tidx))
-    tiles = np.stack(tiles)
-
-    padsize = _get_padsize(tmpl, tilesize)
-
-    score_map, angle_map, noise_map, scores_raw = _stopgap_parallel_tm(
-        tiles,
-        angles,
-        tmpl,
-        mask,
-        padsize,
-        tmpl_filt,
-        tile_filt,
-        pr_tmpl,
-        params["scoring_fcn"],
-        params["apply_laplacian"],
-    )
-
-    return score_map, angle_map, noise_map, scores_raw

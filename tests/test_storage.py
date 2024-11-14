@@ -15,7 +15,7 @@ _comm = _MockComm()
 
 def test_queue(tmp_path):
     name = tmp_path / "foo.queue"
-    q = TileQueue(name, 15, _comm)
+    q = TileQueue(name, 15)
 
     res = []
 
@@ -26,7 +26,7 @@ def test_queue(tmp_path):
     next(qp) # an item is only labelled finished after control is back from yield
 
     # finish all items from the queue
-    q = TileQueue(name, 15, _comm, overwrite=False)
+    q = TileQueue(name, 15, overwrite=False)
     for i in q.process(3):
         res.append(i)
 

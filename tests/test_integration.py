@@ -13,7 +13,7 @@ def test_gapstop(test_data):
     specs = test_data.specs
     params = wdir / "tm_param.star"
     
-    cmd = ["gapstop", "run_tm", str(params)]
+    cmd = ["gapstop", "run_tm", "--no-multi-process", str(params)]
 
     r = subprocess.run(
         cmd,
@@ -67,6 +67,7 @@ def test_restart(request, test_data_mini):
         "-n",
         "5",
         "--no-cleanup",
+        "--no-multi-process",
         "--random-seed",
         "42",
         str(params)
@@ -99,6 +100,7 @@ def test_restart(request, test_data_mini):
         "-n",
         "5",
         "--restart",
+        "--no-multi-process",
         "--random-seed",
         "42",
         str(params)

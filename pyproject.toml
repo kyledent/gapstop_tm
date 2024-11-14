@@ -13,7 +13,6 @@ dependencies = [
     "mrcfile",
     "emfile",
     "starfile",
-    "mpi4py",
     "sympy",
     "fasteners",
 ]

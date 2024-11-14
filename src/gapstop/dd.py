@@ -215,8 +215,15 @@ def _tilecoords(bounds, ntiles, padsize):
         "cs": cs,
         "ce": ce,
     }, tilesize
+
+def _tmpl_padsize(tmpl, tilesize):
+    """padsize for padding template."""
+    pad    = np.array(tilesize) - np.array(tmpl.shape)
+    after  = pad // 2
+    before = after + ( pad % 2 )
+    return tuple([(i.item(), j.item()) for i,j in zip(before, after)])
     
-def compute_tiles(conf, ntiles, tmpl):
+def compute_tiles(conf, ntiles, tmpl, verbose=False):
     """Generate indices to extract tiles from tomogram."""
 
     tomo_name      = conf["tomo_name"]
@@ -258,13 +265,16 @@ def compute_tiles(conf, ntiles, tmpl):
               "['legacy', 'legacy_fix', 'new']"
         raise ValueError(msg)
 
-    print(f"\n-- Domain decomposition:")
-    print(f"method:            {conf['tiling']}")
-    print(f"full tomogram:     {tomo_size}")
-    print(f"decomposed region: {bounds[2]}")
-    print(f"tilesize:          {tilesize}")
+    padsize = _tmpl_padsize(tmpl, tilesize)
 
-    return tile_idx, tilesize
+    if verbose:
+        print(f"\n-- Domain decomposition:")
+        print(f"method:            {conf['tiling']}")
+        print(f"full tomogram:     {tomo_size}")
+        print(f"decomposed region: {bounds[2]}")
+        print(f"tilesize:          {tilesize}")
+
+    return tile_idx, tilesize, padsize
     
 class TileIdx:
     def __init__(self, idx):

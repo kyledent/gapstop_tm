@@ -24,6 +24,7 @@ def _tm(args):
         args.random_seed,
         args.restart,
         args.cleanup,
+        args.multi_process,
     )
 
 def _batch_params(args):
@@ -90,6 +91,12 @@ def sg_tm():
     run_tm.add_argument(
         "--cleanup",
         help="whether to keep temporary output files for debugging.",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+    )
+    run_tm.add_argument(
+        "--multi-process",
+        help="running multiple coordinated gapstop processes with mpi/srun",
         action=argparse.BooleanOptionalAction,
         default=True,
     )
