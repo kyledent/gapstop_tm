@@ -4,8 +4,10 @@
 
 ### Added
 
+- do tile IO asynchronously in the background hiding latency. This reduces
+  idle time for GPUs when waiting for results being stored in file.
 - opt-in to do profiling using jax.profiler by setting GAPSTOP\_CAPTURE\_PROFILE
-  as an environment variable
+  as an environment variable.
 - add 'cuda12' dependency label to pull in jax with cuda support.
 
 ### Changed
@@ -50,7 +52,7 @@
 ### Added
 
 - CHANGELOG.md.
-- test case for the batch_params functionality.
+- test case for the batch\_params functionality.
 
 ### Fixed
 
