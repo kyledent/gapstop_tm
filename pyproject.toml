@@ -8,8 +8,8 @@ dynamic = ["version"]
 requires-python = ">=3.9"
 dependencies = [
     "numpy",
+    "scipy",
     "pandas>=2.1",
-    "jax",
     "mrcfile",
     "emfile",
     "starfile",
@@ -20,8 +20,9 @@ dependencies = [
 
 [project.optional-dependencies]
 tests = ["pytest>=7.1", "jax[cpu]>=0.4.13", "pyyaml"]
-cpu   = ["jax[cpu]>=0.4.13"]
-docs  = [
+cpu = ["jax[cpu]>=0.4.13"]
+cuda12 = ["jax[cuda12]>=0.4.23"]
+docs = [
     "sphinx==7.2.6",
     "sphinx-copybutton==0.5.2",
     "sphinxcontrib-programoutput==0.17",

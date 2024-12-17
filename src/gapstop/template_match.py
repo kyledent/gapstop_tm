@@ -12,9 +12,19 @@ import traceback
 import warnings
 
 import numpy as np
-import jax
 from mpi4py import MPI
 from mpi4py.util import pkl5
+try:
+    import jax
+except ModuleNotFoundError as e:
+    msg = (
+        "\ngapstop requires jax; please make sure jax is available."\
+        "\nFor a cpu-only version, please run:"\
+        "\n  pip install gapstop[cpu]"
+        "\nFor a version supported by cuda12, please run:"
+        "\n  pip install gapstop[cuda12]"
+    )
+    raise ImportError(msg) from e
 import mrcfile
 import emfile
 
