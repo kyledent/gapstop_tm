@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-tests = ["pytest>=7.1", "jax[cpu]>=0.4.13"]
+tests = ["pytest>=7.1", "jax[cpu]>=0.4.13", "pyyaml"]
 cpu   = ["jax[cpu]>=0.4.13"]
 docs  = [
     "sphinx==7.2.6",

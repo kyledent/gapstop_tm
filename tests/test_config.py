@@ -36,7 +36,6 @@ _calc_exp
 _calc_ctf
 _apply_laplacian
 _noise_corr
-
   {root}  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6.0  3.0  1.0  2.0  1  True  True  False  1.0
   {root}  tomo.mrc  100  tomo_mask.mrc  wedge_list.star  tmpl.em  mask.em  c1  anglist.csv  scores  angles  noise_corr  6.0  3.0  1.0  2.0  1  True  True  False  1.0
 """
@@ -92,7 +91,6 @@ _exposure
 _voltage
 _amp_contrast
 _cs
-
   100     1.0    10    20    30     0.0     -89.0100       3.3002     215.0108     300.0000       0.0700       2.7000
   100     1.0    10    20    30     0.0     -87.0100       3.3645     212.4548     300.0000       0.0700       2.7000
   100     1.0    10    20    30     0.0     -84.0100       3.3990     201.7838     300.0000       0.0700       2.7000
@@ -150,7 +148,7 @@ def test_params(wdir):
 
     assert len(params) == 2
     for i, row in params.iterrows():
-        assert np.alltrue([row[k] == v for k,v in ref.items()])
+        assert np.all([row[k] == v for k,v in ref.items()])
 
 def test_wedgelist(wdir):
     """Test reading of wedgelist information from star-file."""

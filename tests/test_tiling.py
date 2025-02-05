@@ -69,15 +69,6 @@ def _mock_posf(folder, vol_shape, tmpl_shape, bd, with_mask=False):
         p = p.drop(labels=["tomo_mask_name"], axis=1)
     starfile.write({"stopap_tm_parameters": p}, folder / "tm_param.star")
 
-    # make params also readable by broken stopgaps starreader
-    n_p = len(p.iloc[0])
-    with open(folder / "tm_param.star", "r") as fp:
-        data = fp.read()
-
-    data = data.replace(f"#{n_p}\n", f"#{n_p}\n\n")
-    with open(folder / "tm_param.star", "w") as fp:
-        fp.write(data)
-
     s = "vol_ext=.em\nfourier_crop=false\nwrite_raw=true"
     with open(folder / "tm_settings.txt", "w") as fp:
         fp.write(s)

@@ -10,7 +10,6 @@ loop_
 _tomo_name
 _tomo_num
 _blub
-
  /foo/bar/baz_$XXX.rec  126  data
 """
 
@@ -26,7 +25,6 @@ loop_
 _tomo_name
 _tomo_num
 _blub
-
  /foo/bar/baz_123.rec  123  data
  /foo/bar/baz_456.rec  456  data
  /foo/bar/baz_007.rec  7  data
