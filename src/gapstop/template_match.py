@@ -37,6 +37,18 @@ from .storage import TileStore, TileQueue
 from .dd import TileIdx
 from . import __version__
 
+def _opt_start_trace(rank):
+    if not os.environ.get("GAPSTOP_CAPTURE_PROFILE") is None:
+        logdir=f"gs-profile/rank-{rank}/"
+        jax.profiler.start_trace(logdir, create_perfetto_trace=True)
+
+def _opt_stop_trace():
+    if not os.environ.get("GAPSTOP_CAPTURE_PROFILE") is None:
+        try:
+            jax.profiler.stop_trace()
+        except:
+            print("Failed to stop tracing")
+
 def _write_maps_cryo_format(
     idx,
     params,
@@ -243,6 +255,8 @@ def _run_tm(
         tic = time.time()
         print("\n-- Computing scores...")
 
+    _opt_start_trace(rank)
+
     for batch in tilequeue.process(batch_size):
         # dispatch score computation over batch
         scores, angles, noise, raw = stopgap_parallel_tm(
@@ -271,6 +285,7 @@ def _run_tm(
             print(f"  processed {noise_out.size()}/{n_tiles} tiles")
 
     comm.Barrier()
+    _opt_stop_trace()
 
     if rank == 0:
         if not tilestore.size() == n_tiles:
