@@ -5,19 +5,30 @@ import numpy as np
 import mrcfile
 from sympy import factorint
 
-from .util import read_volume, tomo_size_from_mrc
+from .util import read_volume, tomo_size_from_mrc, mmap_volume
 
-def _bounds_from_mask(mask):
+def _bounds_from_mask(mask_name, size, chunksize=100):
     """Compute start/stop/width indices of cube defined by the mask."""
-    idx = np.argwhere(mask > 0)
-    if len(idx) == 0:
+    start = np.array([np.inf]*len(size))
+    stop  = np.array([-np.inf]*len(size))
+    with mmap_volume(mask_name) as vol:
+        for i in range(size[0]//chunksize+1):
+            s = slice(i * chunksize, min((i+1)*chunksize, size[0]))
+            chunk = vol[s,...]
+            idx = np.argwhere(chunk > 0)
+            if len(idx) > 0:
+                idx[:,0] += i * chunksize
+                start     = np.minimum(start, np.min(idx, axis=0))
+                stop      = np.maximum(stop,  np.max(idx, axis=0))
+
+    if np.isinf(start).any() or np.isinf(stop).any():
         msg = "Detected invalid mask during tiling: No masked region found. " \
               "Using full tomogram for tiling."
         warnings.warn(msg, category=RuntimeWarning)
-        return np.vstack([(0,0,0), mask.shape, mask.shape])
+        return np.vstack([(0,0,0), size, size])
     # stop-boundary is exclusive in python -> +1
-    start, stop = np.min(idx, 0), np.max(idx, 0) + 1
-    return np.vstack([start, stop, stop-start])
+    stop = np.max(idx, 0) + 1
+    return np.vstack([start, stop, stop-start]).astype(int)
 
 def _round_to_even(num):
     """round integers down to even."""
@@ -237,8 +248,7 @@ def compute_tiles(conf, ntiles, tmpl, verbose=False):
 
     # overwrite bounds from masked region in case
     if not tomo_mask_name is None:
-      mask   = read_volume(tomo_mask_name)
-      bounds = _bounds_from_mask(mask)
+      bounds = _bounds_from_mask(tomo_mask_name, tomo_size)
       if legacy_compat:
           bounds[2] = _round_to_even(bounds[2])
 
