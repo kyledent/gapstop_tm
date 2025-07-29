@@ -10,6 +10,7 @@ import os
 import io
 import traceback
 import warnings
+import concurrent.futures
 
 import numpy as np
 try:
@@ -259,6 +260,17 @@ def _run_tm(
 
     _opt_start_trace(rank)
 
+    io_exec    = concurrent.futures.ThreadPoolExecutor()
+    io_futures = []
+
+    def _do_io(tile_idx, store, maps, batch):
+        for i,t in enumerate(batch):
+            cidx = tile_idx[t]
+            store["scores"][t]    = maps[0][i][cidx]
+            store["scores_raw"][t] = maps[3][i][cidx]
+            store["angles"][t]    = maps[1][i][cidx]
+            store["noise"][t]     = maps[2][i][cidx]
+
     for batch in tilequeue.process(batch_size):
         # read batch of tiles
         batch_ = batch + [batch[-1]] * (batch_size - len(batch)) 
@@ -266,7 +278,7 @@ def _run_tm(
         tiles  = jax.device_put(np.stack(tiles), sharding)
 
         # dispatch score computation over local_devices
-        scores, angles, noise, raw = _stopgap_parallel_tm(
+        maps = _stopgap_parallel_tm(
             tiles, 
             inp["angles"],
             inp["tmpl"],
@@ -279,28 +291,33 @@ def _run_tm(
             params["apply_laplacian"],
         )
 
-        for i,t in enumerate(batch):
-            # store results
-            cidx             = tidx["crop"][t]
-            score_out[t]     = scores[i][cidx]
-            score_raw_out[t] = raw[i][cidx]
-            angle_out[t]     = angles[i][cidx]
-            noise_out[t]     = noise[i][cidx]
+        io_futures.append(io_exec.submit(_do_io, tidx["crop"], tilestore, maps, batch))
 
         if rank == 0:
             print(f"  processed {noise_out.size()}/{n_tiles} tiles")
 
-    sync_global_devices("done")
     _opt_stop_trace()
 
+    # let io finish
+    io_errs = [f.exception() for f in io_futures]
+    io_errs = [e for e in io_errs if not e is None]
+
+    sync_global_devices("done")
+    toc = time.time()
+    io_exec.shutdown()
+
+    # in case, savely raise first error here since there is no more sync
+    if len(io_errs) >= 1:
+        raise io_errs[0]
+
     if rank == 0:
-        if not tilestore.size() == n_tiles:
+        if not tilestore.size(check=True) == n_tiles:
             warnings.warn(
                 f"Processing of tiles is incomplete but {tilestore.size()}",
                 category=RuntimeWarning,
             )
         print(f"  processed {n_tiles}/{n_tiles} tiles")
-        print(f"\n Score computation took {time.time()-tic:.4g}s")
+        print(f"\n Score computation took {toc-tic:.4g}s")
 
     if rank == 0:
         _write_maps_cryo_format(

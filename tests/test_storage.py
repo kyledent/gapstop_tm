@@ -59,4 +59,4 @@ def test_storage(tmp_path):
 
     bar = store.create_dataset("bar")
     with pytest.raises(AssertionError):
-        store.size()
+        store.size(check=True)

@@ -133,13 +133,15 @@ class TileStore:
         self.datasets[name] = td
         return td
 
-    def size(self):
+    def size(self, check=False):
         if len(self.datasets) == 0:
             return 0
-        l = [i.size() for i in self.datasets.values()]
-        err = "Inconsistent number of tiles stored in datasets."
-        assert len(set(l)) == 1, err
-        return l[0]
+        l = {k: v.size() for k,v in self.datasets.items()}
+        err = f"Inconsistent number of tiles stored in datasets:\n{l}"
+        l = set(l.values())
+        if check:
+            assert len(l) == 1, err
+        return max(l)
 
     def remove(self):
         for d in self.datasets.values():
