@@ -7,13 +7,13 @@ import numpy as np
 import fasteners
 
 class TileQueue:
-    """Simple tile management queue for parallel processesing."""
-    def __init__(self, name, n, comm, overwrite=True):
+    """Simple file-based tile management queue for parallel processesing."""
+    def __init__(self, name, n, overwrite=True):
         self.name = pathlib.Path(name)
         self.lock = fasteners.InterProcessLock(
             self.name.with_suffix(".lock")
         )
-        if comm.Get_rank() == 0:
+        with self.lock:
             if overwrite:
                 queue = {
                     "pending": int("1"*n, 2),
@@ -30,7 +30,6 @@ class TileQueue:
                 queue["pending"] = int("1"*n, 2) - queue["finished"]
                 with open(self.name, "w") as fp:
                     json.dump(queue, fp)
-        comm.Barrier()
 
     def _pop(self,n):
         t = []

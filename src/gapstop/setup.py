@@ -9,7 +9,7 @@ from .pr import init_phase_randomization
 from .util import tomo_size_from_mrc
 
 
-def setup(params, n_tiles=None, random_seed=None):
+def setup(params, n_tiles=None, random_seed=None, verbose=False):
     """Setup data structures to run a single instance of template matching.
     
     Parameters
@@ -23,14 +23,14 @@ def setup(params, n_tiles=None, random_seed=None):
     """
     # read config files
     wedgelist = read_wedgelist(params["wedgelist_name"])
-    angles    = read_angles(params)
+    angles    = read_angles(params, verbose)
 
     pixelsize = (wedgelist.loc[params["tomo_num"]]["pixelsize"]
                  * params["binning"])
 
     tmpl, mask = get_template_and_mask(params)
 
-    c, tilesize = compute_tiles(params, n_tiles, tmpl)
+    c, tilesize, padsize = compute_tiles(params, n_tiles, tmpl, verbose)
 
     tmpl_bpf, tile_bpf = generate_bpf([tmpl.shape, tilesize], params)
 
@@ -50,6 +50,7 @@ def setup(params, n_tiles=None, random_seed=None):
         "mask": mask,
         "c": c,
         "tilesize": tilesize,
+        "padsize": padsize,
         "pr_tmpl": pr_tmpl,
         "tmpl_filt": tmpl_filt,
         "tile_filt": tile_filt,

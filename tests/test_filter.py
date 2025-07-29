@@ -188,12 +188,12 @@ def test_filters(request, test_data_mini, genref):
     refdir  = refbase / request.node.name
     refdata = RefData(refdir, genref)
 
-    params      = td.path / "tm_param.star"
-    n_tiles     = 5
-    conf        = read_params(params).iloc[0]
-    tmpl, mask  = get_template_and_mask(conf)
+    params         = td.path / "tm_param.star"
+    n_tiles        = 5
+    conf           = read_params(params).iloc[0]
+    tmpl, mask     = get_template_and_mask(conf)
     conf["tiling"] = "legacy"
-    c, tilesize = compute_tiles(conf, n_tiles, tmpl)
+    c, tilesize, _ = compute_tiles(conf, n_tiles, tmpl)
 
     wl = read_wedgelist(
         td.path / conf["wedgelist_name"]

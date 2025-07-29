@@ -69,7 +69,6 @@ as "constraint" and "gres" are specific to your SLURM cluster setup and you shou
     #SBATCH --cpus-per-task=18
     #SBATCH --constraint="gpu"
     #SBATCH --gres=gpu:a100:4
-    #SBATCH --gpu-bind=verbose,per_task:1
     
     export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
     export OMP_PLACES=cores

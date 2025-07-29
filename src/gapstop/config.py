@@ -222,7 +222,7 @@ def gen_angles(
 
     return angles
 
-def read_angles(params):
+def read_angles(params, verbose=False):
     """Read or generate angles information."""
     anglist = params.get("anglist_name")
     order   = params["anglist_order"]
@@ -235,7 +235,8 @@ def read_angles(params):
             msg = "Unknown '_anglist_order'; Possible values are 'zxz' or 'zzx'";
             raise ValueError(msg)
         angles = np.loadtxt(anglist, delimiter=",", usecols=cols)
-        print(f"\nReading angles from {anglist}")
+        if verbose:
+            print(f"\nReading angles from {anglist}")
     else:
         angincr     = params["angincr"]
         angiter     = params.get("angiter")

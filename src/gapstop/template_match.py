@@ -12,8 +12,6 @@ import traceback
 import warnings
 
 import numpy as np
-from mpi4py import MPI
-from mpi4py.util import pkl5
 try:
     import jax
 except ModuleNotFoundError as e:
@@ -25,16 +23,19 @@ except ModuleNotFoundError as e:
         "\n  pip install gapstop[cuda12]"
     )
     raise ImportError(msg) from e
+from jax.experimental.multihost_utils import sync_global_devices
+from jax.sharding import PartitionSpec as P, NamedSharding
 import mrcfile
 import emfile
 
-from .stopgap_parallel_tm import stopgap_parallel_tm
+from .stopgap_parallel_tm import _stopgap_parallel_tm
 from .setup import setup
 from .util import tomo_size_from_mrc, mmap_volume, init_volume
 from .config import read_params
 from .log import logrotate
 from .storage import TileStore, TileQueue
 from .dd import TileIdx
+from .read_tm_tiles import read_tm_tiles
 from . import __version__
 
 def _opt_start_trace(rank):
@@ -135,7 +136,6 @@ def _run_tm(
     params,
     n_tiles,
     random_seed, 
-    comm=MPI.COMM_WORLD,
     restart=False,
     cleanup=True,
     ):
@@ -155,13 +155,15 @@ def _run_tm(
         whether to restart from previous queue.
     """
 
-    rank       = comm.Get_rank()
-    n_ranks    = comm.Get_size()
-    batch_size = jax.device_count()
+    rank          = jax.process_index()
+    n_ranks       = jax.process_count()
+    local_devices = jax.local_devices()
+    batch_size    = len(local_devices)
 
     outdir = pathlib.Path(params["outputdir"])
 
     # init-output
+    init_output = f"init output {idx} ok"
     if rank == 0:
         try:
             logname = pathlib.Path(
@@ -171,24 +173,16 @@ def _run_tm(
             if not outdir.exists():
                 outdir.mkdir()
             logrotate(logname)
-            errc = 0
         except Exception as e:
-            errc = traceback.format_exc()
-    else:
-        errc = None
-    errc = comm.bcast(errc, root=0)
-
-    if not errc == 0:
-        if rank == 0:
-            msg = f"Initializing output failed for row {idx}. Skipping ..."
-            raise RuntimeWarning(msg) from Exception(errc)
-        return 1
+            init_output = traceback.format_exc()
+    sync_global_devices(init_output)
 
     # setup-info
     if rank == 0:
         print(f"gapstop: template matching (version {__version__})")
         print("\n-- Backend:")
         print(f"tm is running on {jax.default_backend()}")
+        print(f"total number of devices: {jax.device_count()}")
         print(f"tiles are batched over {batch_size} device(s) per rank")
 
         print("\n-- Parameters:")
@@ -198,7 +192,7 @@ def _run_tm(
     queuename = outdir / f"queue_{idx}"
     # check restart
     if restart and queuename.exists():
-        tilequeue = TileQueue(queuename, n_tiles, comm, overwrite=False)
+        tilequeue = TileQueue(queuename, n_tiles, overwrite=False)
         state     = tilequeue.status()
         total     = state["n_tiles"]
         pending   = state["pending"]
@@ -219,29 +213,37 @@ def _run_tm(
     else:
         #TODO: backup existing output to prevent accidental overwriting?
         n_tiles   = n_ranks * batch_size if n_tiles is None else n_tiles
-        tilequeue = TileQueue(queuename, n_tiles, comm)
+        tilequeue = TileQueue(queuename, n_tiles, overwrite=True)
 
     # preprocessing
-    if rank == 0:
-        try:
-            inp  = setup(params, n_tiles, random_seed)
-            data = {"inp": inp, "errc": 0}
-        except Exception as e:
-            tb = traceback.format_exc()
-            data = {"inp": None, "errc": tb}
-    else:
-        data = None
-    data = comm.bcast(data, root=0)
+    doing_setup_ok = "doing setup ok"
+    try:
+        inp = setup(params, n_tiles, random_seed, verbose=rank==0)
+        # These are not needed on device and can remain on host
+        c         = inp.pop("c")
+        tilesize  = inp.pop("tilesize")
+        padsize   = inp.pop("padsize")
+        pixelsize = inp.pop("pixelsize")
+    except Exception as e:
+        doing_setup_ok = traceback.format_exc()
+    sync_global_devices(doing_setup_ok)
 
-    inp, errc = data.values()
-    if not errc == 0:
+    if not doing_setup_ok == "doing setup ok":
         if rank == 0:
-            msg = f"Setup failed for row {idx}. Skipping ..."
-            raise RuntimeError(msg) from Exception(errc)
+            raise RuntimeError("Running setup failed. Aborting ...") \
+                from Exception(doing_setup_ok)
         return 1
 
+    # make device-mesh
+    mesh = jax.make_mesh((batch_size,), ('batch',), devices=local_devices)
+    sharding = NamedSharding(mesh, P('batch'))
+    replicated_sharding = NamedSharding(mesh, P())
+
+    # put data on devices
+    inp = jax.device_put(inp, replicated_sharding)
+
     # wrap indices for tiles
-    tidx = TileIdx(inp["c"])
+    tidx = TileIdx(c)
 
     # tile storage
     tilestore     = TileStore(outdir / f"maps_{idx}")
@@ -258,24 +260,28 @@ def _run_tm(
     _opt_start_trace(rank)
 
     for batch in tilequeue.process(batch_size):
-        # dispatch score computation over batch
-        scores, angles, noise, raw = stopgap_parallel_tm(
-            params,
+        # read batch of tiles
+        batch_ = batch + [batch[-1]] * (batch_size - len(batch)) 
+        tiles  = [read_tm_tiles(params["tomo_name"], c, tilesize, t) for t in batch_]
+        tiles  = jax.device_put(np.stack(tiles), sharding)
+
+        # dispatch score computation over local_devices
+        scores, angles, noise, raw = _stopgap_parallel_tm(
+            tiles, 
             inp["angles"],
             inp["tmpl"],
             inp["mask"],
+            padsize,
             inp["tmpl_filt"],
             inp["tile_filt"],
-            inp["c"],
-            inp["tilesize"],
             inp["pr_tmpl"],
-            batch,
+            params["scoring_fcn"],
+            params["apply_laplacian"],
         )
 
-        # store results
         for i,t in enumerate(batch):
-            cidx = tidx["crop"][t]
-
+            # store results
+            cidx             = tidx["crop"][t]
             score_out[t]     = scores[i][cidx]
             score_raw_out[t] = raw[i][cidx]
             angle_out[t]     = angles[i][cidx]
@@ -284,7 +290,7 @@ def _run_tm(
         if rank == 0:
             print(f"  processed {noise_out.size()}/{n_tiles} tiles")
 
-    comm.Barrier()
+    sync_global_devices("done")
     _opt_stop_trace()
 
     if rank == 0:
@@ -293,6 +299,7 @@ def _run_tm(
                 f"Processing of tiles is incomplete but {tilestore.size()}",
                 category=RuntimeWarning,
             )
+        print(f"  processed {n_tiles}/{n_tiles} tiles")
         print(f"\n Score computation took {time.time()-tic:.4g}s")
 
     if rank == 0:
@@ -301,7 +308,7 @@ def _run_tm(
             params,
             tilestore,
             tidx,
-            inp["pixelsize"],
+            pixelsize,
             cleanup,
         )
 
@@ -311,6 +318,7 @@ def template_match(
     random_seed=None,
     restart=False,
     cleanup=True,
+    multi_process=True,
     ):
     """Run template matching.
 
@@ -328,29 +336,30 @@ def template_match(
         whether to restart to process unfinished tiles
     cleanup: bool
         cleanup temporary output files
+    multi_process: bool
+        Running with multiple coordinated processes. If true multi-host
+        initialization from jax is used.
     """
 
-    # parallel setup
-    comm = pkl5.Intracomm(MPI.COMM_WORLD)
-    rank = comm.Get_rank()
+    # multi-process setup
+    rank = 0
+    if multi_process:
+        jax.distributed.initialize()
+        rank = jax.process_index()
 
-    if rank == 0:
-        try:
-            params = read_params(param_name)
-            data = {"params": params, "errc": 0}
-        except Exception as e:
-            tb = traceback.format_exc()
-            data = {"params": None, "errc": tb}
-    else:
-        data = None
-    data = comm.bcast(data, root=0)
+    read_params_ok = "check reading parameters ok"
+    try:
+        params = read_params(param_name)
+    except:
+        read_params_ok = traceback.format_exc()
+    sync_global_devices(read_params_ok)
 
-    params, errc = data.values()
-    if not errc == 0:
+    # stop in case of failure
+    if not read_params_ok == "check reading parameters ok":
         if rank == 0:
             raise RuntimeError("Reading params failed. Aborting ...") \
-                from Exception(errc)
+                from Exception(read_params_ok)
         return 1
 
     for idx, line in params.iterrows():
-        _run_tm(idx, line, n_tiles, random_seed, comm, restart, cleanup)
+        _run_tm(idx, line, n_tiles, random_seed, restart, cleanup)

@@ -8,6 +8,15 @@
   as an environment variable
 - add 'cuda12' dependency label to pull in jax with cuda support.
 
+### Changed
+
+- use jax multi-host support instead of mpi. This fits well with the almost
+  embarrassingly parallel setup of gapstop that requires little communication
+  and simplifies installation by removing dependencies. By default gapstop now
+  expects one process per accelerator device. Multiple devices per process
+  are still supported but must be declare by setting the environment variable
+  JAX\_LOCAL\_DEVICE\_IDS.
+
 ### Fixed
 
 - remove legacy handling of starfiles according to how stopgap does it and
