@@ -27,7 +27,7 @@ def _bounds_from_mask(mask_name, size, chunksize=100):
         warnings.warn(msg, category=RuntimeWarning)
         return np.vstack([(0,0,0), size, size])
     # stop-boundary is exclusive in python -> +1
-    stop = np.max(idx, 0) + 1
+    stop += 1
     return np.vstack([start, stop, stop-start]).astype(int)
 
 def _round_to_even(num):
