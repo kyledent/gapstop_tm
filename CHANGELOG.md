@@ -1,5 +1,19 @@
 # Changelog
 
+## [unreleased]
+
+### Added
+
+- opt-in to do profiling using jax.profiler by setting GAPSTOP\_CAPTURE\_PROFILE
+  as an environment variable
+- add 'cuda12' dependency label to pull in jax with cuda support.
+
+### Fixed
+
+- remove legacy handling of starfiles according to how stopgap does it and
+  adjust it to the (standard?) python starfile, that is, don't put an empty
+  line in between specification and data.
+
 ## [0.3]
 
 ### Added
