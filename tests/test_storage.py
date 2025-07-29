@@ -4,15 +4,6 @@ import pytest
 from gapstop.storage import TileQueue
 from gapstop.storage import TileStore
 
-# mockup mpi communicator
-class _MockComm:
-    def Get_rank(self):
-        return 0
-    def Barrier(self):
-        pass
-
-_comm = _MockComm()
-
 def test_queue(tmp_path):
     name = tmp_path / "foo.queue"
     q = TileQueue(name, 15)
@@ -30,7 +21,7 @@ def test_queue(tmp_path):
     for i in q.process(3):
         res.append(i)
 
-    ref = [[14, 13], [12, 11], [10, 9], [8, 7], [6, 5, 4], [3, 2, 1], [0]]
+    ref = [(14, 13), (12, 11), (10, 9), (8, 7), (6, 5, 4), (3, 2, 1), (0,)]
 
     assert ref == res
 

@@ -4,6 +4,10 @@
 
 ### Added
 
+- tile with empty (or almost empty) mask in the tile-core region are
+  skipped now. This can be controlled by the input parameter
+  `skip\_tile\_frac` indicating the threshold of empty vs non-empty
+  pixels below which a tile is skipped. Default is 5%.
 - do tile IO asynchronously in the background hiding latency. This reduces
   idle time for GPUs when waiting for results being stored in file.
 - opt-in to do profiling using jax.profiler by setting GAPSTOP\_CAPTURE\_PROFILE

@@ -54,6 +54,7 @@ def _opt_stop_trace():
 def _write_maps_cryo_format(
     idx,
     params,
+    tiles,
     tilestore,
     tidx,
     voxel_size=1.0,
@@ -78,7 +79,7 @@ def _write_maps_cryo_format(
     tomo_size = tuple(tomo_size_from_mrc(params["tomo_name"]))
     init_volume(s_name, shape=tomo_size, voxel_size=voxel_size, overwrite=True)
     init_volume(o_name, shape=tomo_size, voxel_size=voxel_size, overwrite=True)
-    for t in range(tilestore.size()):
+    for t in tiles:
         bidx = tidx["box"][t]
 
         scores = tilestore["scores"][t]
@@ -114,7 +115,7 @@ def _write_maps_cryo_format(
             voxel_size=voxel_size,
             overwrite=True,
         )
-        for t in range(tilestore.size()):
+        for t in tiles:
             bidx  = tidx["box"][t]
             noise = tilestore["noise"][t]
             raw   = tilestore["scores_raw"][t]
@@ -159,6 +160,7 @@ def _run_tm(
     rank          = jax.process_index()
     n_ranks       = jax.process_count()
     local_devices = jax.local_devices()
+    n_device      = jax.device_count()
     batch_size    = len(local_devices)
 
     outdir = pathlib.Path(params["outputdir"])
@@ -183,7 +185,7 @@ def _run_tm(
         print(f"gapstop: template matching (version {__version__})")
         print("\n-- Backend:")
         print(f"tm is running on {jax.default_backend()}")
-        print(f"total number of devices: {jax.device_count()}")
+        print(f"total number of devices: {n_device}")
         print(f"tiles are batched over {batch_size} device(s) per rank")
 
         print("\n-- Parameters:")
@@ -194,7 +196,7 @@ def _run_tm(
     # check restart
     if restart and queuename.exists():
         tilequeue = TileQueue(queuename, n_tiles, overwrite=False)
-        state     = tilequeue.status()
+        state     = tilequeue.status
         total     = state["n_tiles"]
         pending   = state["pending"]
         if pending == 0:
@@ -271,9 +273,22 @@ def _run_tm(
             store["angles"][t]    = maps[1][i][cidx]
             store["noise"][t]     = maps[2][i][cidx]
 
-    for batch in tilequeue.process(batch_size):
+    mask_name = params.get("tomo_mask_name")
+
+    def _skip_check_tile(t):
+        if mask_name is None:
+            return True
+        bidx = tidx["box"][t] 
+        with mmap_volume(mask_name) as vol:
+            tile_mask = vol[bidx]
+        nz = np.count_nonzero(tile_mask > 0) / tile_mask.size
+        return True if nz > params["skip_tile_frac"] else False
+
+    skip_check = None if mask_name is None else _skip_check_tile
+
+    for batch in tilequeue.process(batch_size, check=skip_check):
         # read batch of tiles
-        batch_ = batch + [batch[-1]] * (batch_size - len(batch)) 
+        batch_ = batch + (batch[-1],) * (batch_size - len(batch))
         tiles  = [read_tm_tiles(params["tomo_name"], c, tilesize, t) for t in batch_]
         tiles  = jax.device_put(np.stack(tiles), sharding)
 
@@ -306,23 +321,33 @@ def _run_tm(
     toc = time.time()
     io_exec.shutdown()
 
+    n_skipped   = tilequeue.status["skipped"]
+    n_processed = n_tiles - n_skipped
+
     # in case, savely raise first error here since there is no more sync
     if len(io_errs) >= 1:
         raise io_errs[0]
 
     if rank == 0:
-        if not tilestore.size(check=True) == n_tiles:
+        if not tilestore.size(check=True) == n_processed:
             warnings.warn(
                 f"Processing of tiles is incomplete but {tilestore.size()}",
                 category=RuntimeWarning,
             )
-        print(f"  processed {n_tiles}/{n_tiles} tiles")
+        print(f"  processed {n_processed}/{n_tiles} tiles")
+        if n_skipped > 0:
+            print(f"  skipped {n_skipped}/{n_tiles} empty tiles")
         print(f"\n Score computation took {toc-tic:.4g}s")
+        if n_processed < n_device:
+            mag = f"Resource overallocation: {n_device} gpus are allocated "\
+            "but only {n_processed} tiles have been processed."
+            warnings.warn(msg, category=RuntimeWarning)
 
     if rank == 0:
         _write_maps_cryo_format(
             idx,
             params,
+            tilequeue.processed_tiles(),
             tilestore,
             tidx,
             pixelsize,
