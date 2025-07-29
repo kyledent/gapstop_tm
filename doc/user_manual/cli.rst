@@ -19,8 +19,7 @@ Template matching is started from *gapstop* via the *run_tm* subcommand:
 
 The number of tiles can be set explicitly via the *--ntiles* option. In that
 case, it should ideally be an integral multiple of the number of
-MPI ranks times the number of allocated GPUs per rank. This will avoid
-recompilation of the GPU-kernel for left-over tiles. If unspecified, the number
+MPI ranks times the number of allocated GPUs per rank. If unspecified, the number
 of tiles will be set to the overall number of GPUs available to *gapstop*.
 
 The mandatory *params* option is a parameter file controlling template
@@ -87,17 +86,6 @@ as shown in the `tutorial <../tutorials/inputs.html#angle-list-preparation>`_.
 
 Additional Notes
 ----------------
-
-MPI support
-^^^^^^^^^^^
-
-Due to jax's memory allocation policy, it is necessary to either
-either reduce the memory preallocation done by jax (see
-`here  <https://jax.readthedocs.io/en/latest/gpu_memory_allocation.html>`_)
-or bind GPUs explicitly to ranks so that GPUs are used exclusively by an
-MPI-rank. With slurm the latter can, e.g., be achieved with
-``--gpu-bind=[verbose,]per_task:X`` to bind each rank to the number ``X``
-of GPUs.
 
 Tiling
 ^^^^^^
