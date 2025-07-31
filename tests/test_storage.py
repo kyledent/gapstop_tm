@@ -13,16 +13,26 @@ def test_queue(tmp_path):
     # get some batches from the queue
     qp = q.process(2)
     for i in range(4):
-        res.append(next(qp))
+        res.append(next(qp)[0])
     next(qp) # an item is only labelled finished after control is back from yield
 
     # finish all items from the queue
     q = TileQueue(name, 15, overwrite=False)
-    for i in q.process(3):
+    for i, epoch in q.process(3):
+        assert epoch == [0] * len(i)
         res.append(i)
 
-    ref = [(14, 13), (12, 11), (10, 9), (8, 7), (6, 5, 4), (3, 2, 1), (0,)]
+    ref = [[14, 13], [12, 11], [10, 9], [8, 7], [6, 5, 4], [3, 2, 1], [0,]]
 
+    assert ref == res
+
+    res.clear()
+
+    q = TileQueue(name, 4, n_iter=2)
+    for i in q.process(2):
+        res.append(i)
+
+    ref = [([3, 2], [1, 1]), ([1, 0], [1, 1]), ([3, 2], [0, 0]), ([1, 0], [0, 0])]
     assert ref == res
 
 def test_storage(tmp_path):

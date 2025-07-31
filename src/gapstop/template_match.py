@@ -268,10 +268,10 @@ def _run_tm(
     def _do_io(tile_idx, store, maps, batch):
         for i,t in enumerate(batch):
             cidx = tile_idx[t]
-            store["scores"][t]    = maps[0][i][cidx]
+            store["scores"][t]     = maps[0][i][cidx]
             store["scores_raw"][t] = maps[3][i][cidx]
-            store["angles"][t]    = maps[1][i][cidx]
-            store["noise"][t]     = maps[2][i][cidx]
+            store["angles"][t]     = maps[1][i][cidx]
+            store["noise"][t]      = maps[2][i][cidx]
 
     mask_name = params.get("tomo_mask_name")
 
@@ -286,9 +286,9 @@ def _run_tm(
 
     skip_check = None if mask_name is None else _skip_check_tile
 
-    for batch in tilequeue.process(batch_size, check=skip_check):
+    for batch, epoch in tilequeue.process(batch_size, check=skip_check):
         # read batch of tiles
-        batch_ = batch + (batch[-1],) * (batch_size - len(batch))
+        batch_ = batch + [batch[-1]] * (batch_size - len(batch))
         tiles  = [read_tm_tiles(params["tomo_name"], c, tilesize, t) for t in batch_]
         tiles  = jax.device_put(np.stack(tiles), sharding)
 
@@ -339,7 +339,7 @@ def _run_tm(
             print(f"  skipped {n_skipped}/{n_tiles} empty tiles")
         print(f"\n Score computation took {toc-tic:.4g}s")
         if n_processed < n_device:
-            mag = f"Resource overallocation: {n_device} gpus are allocated "\
+            msg = f"Resource overallocation: {n_device} gpus are allocated "\
             "but only {n_processed} tiles have been processed."
             warnings.warn(msg, category=RuntimeWarning)
 
