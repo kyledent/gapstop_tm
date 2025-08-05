@@ -92,6 +92,9 @@ def test_restart(request, test_data_mini):
     queue["finished"] = 0b11000
     with open(queuename, "w") as fp:
         json.dump(queue, fp)
+    os.remove(wdir / "outputs/maps_0/scores/0.npz")
+    os.remove(wdir / "outputs/maps_0/scores/1.npz")
+    os.remove(wdir / "outputs/maps_0/scores/2.npz")
 
     # restart
     cmd = [

@@ -123,11 +123,13 @@ class TileQueue:
             [i%n for i,v in enumerate(format(p,'b')[::-1]) if v == '1']
         )
 
+
 class TiledDataset:
     """Dataset that is stored as tiles in the filesystem.
 
-    Such Dataset rely on tiles being processed by single processes
-    only. So no guards on parallel access are implemented here!
+    These datasets, have no guards regarding race conditions, in
+    particular not on  `__setitem__`. If this is important, write-
+    access should go through the staging area `TileStaging` below.
     """
 
     def __init__(self, name):
@@ -146,12 +148,51 @@ class TiledDataset:
             raise IndexError(f"tile {i} not in the dataset.")
         return np.load(tname)["arr_0"]
 
+    def exists(self, i):
+        return (self.name / f"{i:d}.npz").exists()
+
     def size(self):
         return len([n for n in os.listdir(self.name) if n.endswith(".npz")])
 
     def remove(self):
         for f in os.listdir(self.name):
             os.remove(self.name / f)
+        self.name.rmdir()
+
+class TileStaging:
+    """Stage tile race-condition-free through some aggregation."""
+    def __init__(self, tilestore):
+        self.store = tilestore
+        self.name = tilestore.name / ".staging"
+        self.name.mkdir(parents=True, exist_ok=True)
+
+    def set(self, i, maps, agg=None):
+          if agg == None:
+              for k,v in maps.items():
+                  self.store[k][i] = v
+          else:
+              lock = fasteners.InterProcessLock(self.name / f"{i:d}.lock")
+              with lock:
+                  if not self.store[list(maps.keys())[0]].exists(i):
+                      result = agg(
+                          *[None for k in maps.keys()],
+                          *[v for v in maps.values()],
+                      )
+                  else:
+                      result = agg(
+                          *[self.store[k][i] for k in maps.keys()],
+                          *[v for v in maps.values()],
+                      )
+                  for k,v in result.items():
+                      self.store[k][i] = v
+
+    def remove(self):
+        for i,f in enumerate(os.listdir(self.name)):
+            f = self.name / f
+            if f.suffix == ".lock":
+                os.remove(self.name / f)
+            else:
+                raise RuntimeError(f"Found unknown file {f} in staging area.")
         self.name.rmdir()
 
 class TileStore:
@@ -188,4 +229,6 @@ class TileStore:
     def remove(self):
         for d in self.datasets.values():
             d.remove()
+        staging = TileStaging(self)
+        staging.remove()
         self.name.rmdir()

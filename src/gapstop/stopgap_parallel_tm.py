@@ -219,11 +219,4 @@ def _stopgap_parallel_tm(
     )
     (scores, angles, noise, _), _ = lax.scan(_agg, init, ang_list)
 
-    # apply noise corrections
-    scores_raw = scores
-    if not pr_tmpl is None:
-        scores = (scores - noise) / ( 1.0 - noise )
-        scores = np.where(scores > 0, scores, 0)
-
-#    return scores[None,:], angles[None,:], noise[None,:], scores_raw[None,:]
-    return scores, angles, noise, scores_raw
+    return scores, angles, noise
