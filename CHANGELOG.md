@@ -4,7 +4,12 @@
 
 ### Added
 
-- tile with empty (or almost empty) mask in the tile-core region are
+- enable parallelization over angles. This works automatically when more
+  GPU devices are allocated than there are tiles that need to be processed. In
+  that case the angles are split into `least_common_multiplier(ngpu,ntiles)`
+  sections. Alternatively, the '-e' option can be given to `run_tm` to
+  enforce a specific tiling of angles.
+- tiles with empty (or almost empty) mask in the tile-core region are
   skipped now. This can be controlled by the input parameter
   `skip\_tile\_frac` indicating the threshold of empty vs non-empty
   pixels below which a tile is skipped. Default is 5%.
@@ -20,7 +25,7 @@
   embarrassingly parallel setup of gapstop that requires little communication
   and simplifies installation by removing dependencies. By default gapstop now
   expects one process per accelerator device. Multiple devices per process
-  are still supported but must be declare by setting the environment variable
+  are still supported but must be declared by setting the environment variable
   JAX\_LOCAL\_DEVICE\_IDS.
 
 ### Fixed

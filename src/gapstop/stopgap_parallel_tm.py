@@ -161,7 +161,7 @@ def _prepare_tiles_tm(tile, tile_filt, apply_laplacian=False):
 
 @partial(
     pmap,
-    in_axes=(0,) + (None,) * 9,
+    in_axes=(0,0) + (None,) * 8,
     static_broadcasted_argnums=(4,8,9),
 )
 def _stopgap_parallel_tm(

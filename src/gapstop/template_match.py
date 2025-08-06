@@ -156,6 +156,7 @@ def _run_tm(
     idx,
     params,
     n_tiles,
+    n_epochs,
     random_seed, 
     restart=False,
     cleanup=True,
@@ -218,6 +219,7 @@ def _run_tm(
         state     = tilequeue.status
         total     = state["n_tiles"]
         pending   = state["pending"]
+        epochs    = state["n_iter"]
         if pending == 0:
             if rank == 0:
                 print("\nLine {idx} already complete. Skipping restart ...")
@@ -235,7 +237,12 @@ def _run_tm(
     else:
         #TODO: backup existing output to prevent accidental overwriting?
         n_tiles   = n_ranks * batch_size if n_tiles is None else n_tiles
-        tilequeue = TileQueue(queuename, n_tiles, overwrite=True)
+        # decide on epochs
+        if n_epochs is None:
+            epochs = int(np.lcm(n_device, n_tiles)) if n_device > n_tiles else 1
+        else:
+            epochs = n_epochs
+        tilequeue = TileQueue(queuename, n_tiles, n_iter=epochs, overwrite=True)
 
     # preprocessing
     doing_setup_ok = "doing setup ok"
@@ -255,6 +262,30 @@ def _run_tm(
             raise RuntimeError("Running setup failed. Aborting ...") \
                 from Exception(doing_setup_ok)
         return 1
+
+    # split angles
+    if epochs > 1:
+        l      = len(inp["angles"])
+        l_fill = 0 if (l % epochs) == 0 else (epochs - (l % epochs))
+        if l_fill:
+            inp["angles"] = np.append(
+                inp["angles"],
+                np.array([inp["angles"][-1]]*l_fill),
+                axis=0,
+            )
+        li = len(inp["angles"]) // epochs
+        angles_idx = [slice(i*li,(i+1)*li) for i in range(epochs)]
+        if (l_fill / li) > 0.7:
+            warnings.warn(
+                f"the combination of {n_tiles} tiles with the number of angles"\
+                " {l} results in an inefficient distribution of workload on"\
+                " the available number of GPUs ({n_device}). Please adjust the"\
+                " number of tiles, the number of angles and/or the number of"\
+                " GPU devices.",
+                category=RuntimeWarning,
+            )
+    else:
+        angles_idx = [slice(0,len(inp["angles"]))]
 
     # make device-mesh
     mesh = jax.make_mesh((batch_size,), ('batch',), devices=local_devices)
@@ -317,16 +348,20 @@ def _run_tm(
 
     skip_check = None if mask_name is None else _skip_check_tile
 
+    n_pr = set()
     for batch, epoch in tilequeue.process(batch_size, check=skip_check):
         # read batch of tiles
         batch_ = batch + [batch[-1]] * (batch_size - len(batch))
         tiles  = [read_tm_tiles(params["tomo_name"], c, tilesize, t) for t in batch_]
         tiles  = jax.device_put(np.stack(tiles), sharding)
+        # prepare angles
+        angles = jax.numpy.stack([inp["angles"][angles_idx[i]] for i in epoch])
+        offset = [angles_idx[i].start for i in epoch]
 
         # dispatch score computation over local_devices
         maps = _stopgap_parallel_tm(
             tiles, 
-            inp["angles"],
+            angles,
             inp["tmpl"],
             inp["mask"],
             padsize,
@@ -337,10 +372,15 @@ def _run_tm(
             params["apply_laplacian"],
         )
 
-        io_futures.append(io_exec.submit(_do_io, maps, batch, epoch))
+        io_futures.append(io_exec.submit(_do_io, maps, batch, offset))
 
         if rank == 0:
-            print(f"  processed {noise_out.size()}/{n_tiles} tiles")
+            # this is only some rough information
+            tot = n_tiles * epochs
+            npr = f"{noise_out.size() * (epochs-max(epoch))/tot:.1f}"
+            if len(n_pr.intersection({npr})) == 0:
+                print(f"  processed {npr}% of {n_tiles} tiles")
+                n_pr.add(npr)
 
     _opt_stop_trace()
 
@@ -365,11 +405,11 @@ def _run_tm(
                 f"Processing of tiles is incomplete but {tilestore.size()}",
                 category=RuntimeWarning,
             )
-        print(f"  processed {n_processed}/{n_tiles} tiles")
+        print(f"  finished {n_processed}/{n_tiles} tiles")
         if n_skipped > 0:
             print(f"  skipped {n_skipped}/{n_tiles} empty tiles")
         print(f"\n Score computation took {toc-tic:.4g}s")
-        if n_processed < n_device:
+        if n_processed*epochs < n_device:
             msg = f"Resource overallocation: {n_device} gpus are allocated "\
             "but only {n_processed} tiles have been processed."
             warnings.warn(msg, category=RuntimeWarning)
@@ -388,6 +428,7 @@ def _run_tm(
 def template_match(
     param_name,
     n_tiles=None,
+    n_epochs=None,
     random_seed=None,
     restart=False,
     cleanup=True,
@@ -403,6 +444,8 @@ def template_match(
         path to the input parameters star-file.
     n_tiles: int
         Number of tiles the tomogram is decomposed into.
+    n_epochs: int
+        Number of epochs to split angles into.
     random_seed: int or None
         random seed used for deterministic simulation setup during testing.
     restart: bool
@@ -435,4 +478,4 @@ def template_match(
         return 1
 
     for idx, line in params.iterrows():
-        _run_tm(idx, line, n_tiles, random_seed, restart, cleanup)
+        _run_tm(idx, line, n_tiles, n_epochs, random_seed, restart, cleanup)
