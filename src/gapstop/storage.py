@@ -18,6 +18,7 @@ class TileQueue:
                 queue = {
                     "pending": int("1"*n, 2),
                     "finished": 0,
+                    "skipped": 0,
                     "n_tiles": n,
                 }
                 with open(self.name, "w") as fp:
@@ -52,35 +53,65 @@ class TileQueue:
 
         return t
 
-    def _finish(self, t):
-        if not isinstance(t, list):
+    def _finish(self, t, skipped=False):
+        if not (isinstance(t, list) or isinstance(t, tuple)):
             t = [t]
-        with self.lock:
-            with open(self.name, "r") as fp:
-                queue = json.load(fp)
-                for ti in t:
-                    queue["finished"] += (1<<ti)
-            with open(self.name, "w") as fp:
-                json.dump(queue, fp)
+        if not len(t) == 0:
+            with self.lock:
+                with open(self.name, "r") as fp:
+                    queue = json.load(fp)
+                    for ti in t:
+                        queue["finished"] += (1<<ti)
+                        queue["skipped"]  += (int(skipped)<<ti)
+                with open(self.name, "w") as fp:
+                    json.dump(queue, fp)
 
-    def process(self, n):
-        t = self._pop(n)
+    def process(self, n, check=None):
+
+        def _get_n(tiles=(), skipped=()):
+            if len(tiles) == n:
+                return tiles, skipped
+            if check is None:
+                return tuple(self._pop(n)), ()
+            tn = self._pop(1)
+            if len(tn) == 0:
+                return tiles, skipped
+            if check(tn[0]):
+                return _get_n(tiles+(tn[0],), skipped)
+            else:
+                return _get_n(tiles, skipped+(tn[0],))
+        
+        t,s = _get_n()
+        self._finish(s, skipped=True)
         while len(t) != 0:
+            self._finish(s, skipped=True)
             yield t
             self._finish(t)
-            t = self._pop(n)
+            t,s = _get_n()
 
     def n_tiles(self):
         with open(self.name, "r") as fp:
             return json.load(fp)["n_tiles"]
 
+    @property
     def status(self):
         with open(self.name, "r") as fp:
             queue = json.load(fp)
         queue["pending"]  = queue["pending"].bit_count()
         queue["finished"] = queue["finished"].bit_count()
+        queue["skipped"]  = queue["skipped"].bit_count()
         return queue
-            
+
+    def processed_tiles(self):
+        with open(self.name, "r") as fp:
+            queue = json.load(fp)
+        n = queue["n_tiles"]
+        t = queue["finished"]
+        if not n == t.bit_count():
+            raise RuntimeError("Not all tiles have been consumed.")
+        p = t - queue["skipped"] # tiles consumed and not skipped
+        return [i for i,v in enumerate(format(p,'b')[::-1]) if v == '1']
+
 class TiledDataset:
     """Dataset that is stored as tiles in the filesystem.
 

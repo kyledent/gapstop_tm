@@ -41,6 +41,7 @@ _params_fields = {
     'scoring_fcn':     str,
     'write_raw':       bool,
     'tiling':          str,
+    'skip_tile_frac':  float,
 }
 
 # defaults for params
@@ -61,6 +62,7 @@ _defaults = {
     'apply_laplacian': False,
     'noise_corr':      True,
     'anglist_order':  'zxz',
+    'skip_tile_frac':  0.05,
 }
 
 # helpers to aggregate on wedgelist
