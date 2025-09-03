@@ -12,7 +12,7 @@ using [JAX](https://github.com/google/jax).
 
 Gapstop can be installled with pip:
 ```bash
-pip install "gapstop @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
+pip install "gapstop-tm @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
 ```
 
 ### Dependencies

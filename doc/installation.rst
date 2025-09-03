@@ -8,7 +8,7 @@ GAPSTOP™ can be installled with pip:
 
 .. code-block:: Bash
 
-   pip install "gapstop @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
+   pip install "gapstop-tm @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
 
 Dependencies
 ^^^^^^^^^^^^
@@ -29,6 +29,5 @@ gapstop explicitly depends on:
 
   .. code-block:: Bash
 
-     pip install "gapstop[cpu] @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
+     pip install "gapstop-tm[cpu] @ git+https://gitlab.mpcdf.mpg.de/bturo/gapstop_tm.git"
 
-  
