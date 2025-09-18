@@ -208,9 +208,6 @@ def _run_tm(
         print(f"total number of devices: {n_device}")
         print(f"tiles are batched over {batch_size} device(s) per rank")
 
-        print("\n-- Parameters:")
-        print(params.to_string())
-
     # setup parallel tile queue
     queuename = outdir / f"queue_{idx}"
     # check restart
@@ -239,10 +236,16 @@ def _run_tm(
         n_tiles   = n_ranks * batch_size if n_tiles is None else n_tiles
         # decide on epochs
         if n_epochs is None:
-            epochs = int(np.lcm(n_device, n_tiles)) if n_device > n_tiles else 1
+            epochs = int(np.lcm(n_device, n_tiles))//n_tiles if n_device > n_tiles else 1
         else:
             epochs = n_epochs
         tilequeue = TileQueue(queuename, n_tiles, n_iter=epochs, overwrite=True)
+
+    if rank == 0:
+        if epochs > 1:
+            print(f"angles are split into {epochs} epochs")
+        print("\n-- Parameters:")
+        print(params.to_string())
 
     # preprocessing
     doing_setup_ok = "doing setup ok"
