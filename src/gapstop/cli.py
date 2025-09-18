@@ -21,6 +21,7 @@ def _tm(args):
     tm.template_match(
         args.params,
         args.ntiles,
+        args.nepochs,
         args.random_seed,
         args.restart,
         args.cleanup,
@@ -76,6 +77,12 @@ def sg_tm():
         "-n",
         "--ntiles",
         help="(optional) number of tiles to decompose tomogram.",
+        type=int,
+    )
+    run_tm.add_argument(
+        "-e",
+        "--nepochs",
+        help="(optional) force split of angles into n 'epochs'.",
         type=int,
     )
     run_tm.add_argument(

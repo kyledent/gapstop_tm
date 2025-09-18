@@ -11,6 +11,7 @@ import io
 import traceback
 import warnings
 import concurrent.futures
+import threading
 
 import numpy as np
 try:
@@ -34,7 +35,7 @@ from .setup import setup
 from .util import tomo_size_from_mrc, mmap_volume, init_volume
 from .config import read_params
 from .log import logrotate
-from .storage import TileStore, TileQueue
+from .storage import TileStore, TileQueue, TileStaging
 from .dd import TileIdx
 from .read_tm_tiles import read_tm_tiles
 from . import __version__
@@ -60,9 +61,14 @@ def _write_maps_cryo_format(
     voxel_size=1.0,
     rmtmp=False,
     ):
-    """Transform output to em or mrc format."""
+    """Transform output to em or mrc format.
+
+    The baroque logic of conditions under which to write
+    certain files or not is replaying stopgaps output logic.
+    """
 
     print("\n-- Writing cryo-maps ...")
+    tic = time.time()
 
     # static parameters
     outdir = pathlib.Path(params["outputdir"])
@@ -75,23 +81,38 @@ def _write_maps_cryo_format(
     n_name = outdir.joinpath(fname.format("noise_" + params["smap_name"]))
     r_name = outdir.joinpath(fname.format("raw_" + params["smap_name"]))
 
-    # write scores and angles
+    # init files
     tomo_size = tuple(tomo_size_from_mrc(params["tomo_name"]))
-    init_volume(s_name, shape=tomo_size, voxel_size=voxel_size, overwrite=True)
-    init_volume(o_name, shape=tomo_size, voxel_size=voxel_size, overwrite=True)
+    init_volume(s_name, tomo_size, voxel_size, True)
+    init_volume(o_name, tomo_size, voxel_size, True)
+    if params["write_raw"] and params["noise_corr"]:
+        init_volume(n_name, tomo_size, voxel_size, True)
+        init_volume(r_name, tomo_size, voxel_size, True)
+
+    # write tiles
     for t in tiles:
         bidx = tidx["box"][t]
 
         scores = tilestore["scores"][t]
         angles = tilestore["angles"][t]
+        noise  = tilestore["noise"][t] if params["noise_corr"] else None
+
+        if params["write_raw"] and params["noise_corr"]:
+            with mmap_volume(r_name) as out:
+                out[bidx] = scores
+            with mmap_volume(n_name) as out:
+                out[bidx] = noise
+
+        if not noise is None:
+            scores = (scores - noise) / ( 1.0 - noise )
+            scores = np.where(scores > 0, scores, 0)
+
         mask_name = params.get("tomo_mask_name")
         if not mask_name is None and not mask_name == "none":
             with mmap_volume(mask_name) as mask:
                 _mask = mask[bidx].astype(np.float32)
                 scores *= _mask
-                angles += 1
                 angles *= _mask.astype(np.int32)
-                angles -= 1
 
         with mmap_volume(s_name) as out:
             out[bidx] = scores
@@ -100,43 +121,42 @@ def _write_maps_cryo_format(
         
     print(f"  {'/'.join(s_name.parts[-2:])}")
     print(f"  {'/'.join(o_name.parts[-2:])}")
-
-    # write raw scores and noise-map
     if params["write_raw"] and params["noise_corr"]:
-        init_volume(
-            n_name,
-            shape=tomo_size,
-            voxel_size=voxel_size,
-            overwrite=True,
-        )
-        init_volume(
-            r_name,
-            shape=tomo_size,
-            voxel_size=voxel_size,
-            overwrite=True,
-        )
-        for t in tiles:
-            bidx  = tidx["box"][t]
-            noise = tilestore["noise"][t]
-            raw   = tilestore["scores_raw"][t]
-
-            with mmap_volume(r_name) as out:
-                out[bidx] = raw
-            with mmap_volume(n_name) as out:
-                out[bidx] = noise
-            
         print(f"  {'/'.join(n_name.parts[-2:])}")
         print(f"  {'/'.join(r_name.parts[-2:])}")
+
+    toc = time.time()
+    print(f"\n Cryo-IO took {toc-tic:.4g}s")
 
     if rmtmp:
         print("\n  Cleaning up temporary output")
         tilestore.remove()
         os.remove(outdir / f"queue_{idx}.lock")
 
+def _tile_agg(s, a, n, _s, _a, _n, offset):
+    """Aggregates tile-data.
+
+    s,a,n,:       already accumulated (raw-)scores, angles, noise
+    _s, _a, _n,:  new scores, angles, noise
+    offset:       offset index for angles
+
+    This function is intendend to do IO via storage.TileStaging.
+    """
+    _a += offset
+    if any([i is None for i in [s, a, n]]):
+        return {"scores": _s, "angles": _a, "noise": _n}
+    scores  = np.stack([s, _s])
+    max_idx = np.argmax(scores, axis=0)
+    scores  = np.max(scores, 0)
+    angles  = np.where(max_idx == 1, _a , a)
+    noise   = np.maximum(n, _n)
+    return {"scores": scores, "angles": angles, "noise": noise}
+
 def _run_tm(
     idx,
     params,
     n_tiles,
+    n_epochs,
     random_seed, 
     restart=False,
     cleanup=True,
@@ -188,9 +208,6 @@ def _run_tm(
         print(f"total number of devices: {n_device}")
         print(f"tiles are batched over {batch_size} device(s) per rank")
 
-        print("\n-- Parameters:")
-        print(params.to_string())
-
     # setup parallel tile queue
     queuename = outdir / f"queue_{idx}"
     # check restart
@@ -199,6 +216,7 @@ def _run_tm(
         state     = tilequeue.status
         total     = state["n_tiles"]
         pending   = state["pending"]
+        epochs    = state["n_iter"]
         if pending == 0:
             if rank == 0:
                 print("\nLine {idx} already complete. Skipping restart ...")
@@ -216,7 +234,18 @@ def _run_tm(
     else:
         #TODO: backup existing output to prevent accidental overwriting?
         n_tiles   = n_ranks * batch_size if n_tiles is None else n_tiles
-        tilequeue = TileQueue(queuename, n_tiles, overwrite=True)
+        # decide on epochs
+        if n_epochs is None:
+            epochs = int(np.lcm(n_device, n_tiles))//n_tiles if n_device > n_tiles else 1
+        else:
+            epochs = n_epochs
+        tilequeue = TileQueue(queuename, n_tiles, n_iter=epochs, overwrite=True)
+
+    if rank == 0:
+        if epochs > 1:
+            print(f"angles are split into {epochs} epochs")
+        print("\n-- Parameters:")
+        print(params.to_string())
 
     # preprocessing
     doing_setup_ok = "doing setup ok"
@@ -237,6 +266,30 @@ def _run_tm(
                 from Exception(doing_setup_ok)
         return 1
 
+    # split angles
+    if epochs > 1:
+        l      = len(inp["angles"])
+        l_fill = 0 if (l % epochs) == 0 else (epochs - (l % epochs))
+        if l_fill:
+            inp["angles"] = np.append(
+                inp["angles"],
+                np.array([inp["angles"][-1]]*l_fill),
+                axis=0,
+            )
+        li = len(inp["angles"]) // epochs
+        angles_idx = [slice(i*li,(i+1)*li) for i in range(epochs)]
+        if (l_fill / li) > 0.7:
+            warnings.warn(
+                f"the combination of {n_tiles} tiles with the number of angles"\
+                " {l} results in an inefficient distribution of workload on"\
+                " the available number of GPUs ({n_device}). Please adjust the"\
+                " number of tiles, the number of angles and/or the number of"\
+                " GPU devices.",
+                category=RuntimeWarning,
+            )
+    else:
+        angles_idx = [slice(0,len(inp["angles"]))]
+
     # make device-mesh
     mesh = jax.make_mesh((batch_size,), ('batch',), devices=local_devices)
     sharding = NamedSharding(mesh, P('batch'))
@@ -249,11 +302,10 @@ def _run_tm(
     tidx = TileIdx(c)
 
     # tile storage
-    tilestore     = TileStore(outdir / f"maps_{idx}")
-    score_out     = tilestore.create_dataset('scores')
-    score_raw_out = tilestore.create_dataset('scores_raw')
-    noise_out     = tilestore.create_dataset('noise')
-    angle_out     = tilestore.create_dataset('angles')
+    tilestore = TileStore(outdir / f"maps_{idx}")
+    score_out = tilestore.create_dataset('scores')
+    noise_out = tilestore.create_dataset('noise')
+    angle_out = tilestore.create_dataset('angles')
 
     # compute scores
     if rank == 0:
@@ -265,13 +317,26 @@ def _run_tm(
     io_exec    = concurrent.futures.ThreadPoolExecutor()
     io_futures = []
 
-    def _do_io(tile_idx, store, maps, batch):
-        for i,t in enumerate(batch):
-            cidx = tile_idx[t]
-            store["scores"][t]    = maps[0][i][cidx]
-            store["scores_raw"][t] = maps[3][i][cidx]
-            store["angles"][t]    = maps[1][i][cidx]
-            store["noise"][t]     = maps[2][i][cidx]
+    # threading lock is to prevent race conditions just in
+    # case computation overtakes io which could potentially
+    # happen in `too small tiles + few angles` settings.
+    _thread_lock = threading.Lock()
+
+    def _do_io(maps, tiles, offsets):
+        with _thread_lock:
+            stage = TileStaging(tilestore)
+            for i,(t,o) in enumerate(zip(tiles, offsets)):
+                cidx = tidx["crop"][t]
+                agg = lambda *x: _tile_agg(*x, o)
+                stage.set(
+                    t,
+                    {
+                        "scores": maps[0][i][cidx],
+                        "angles": maps[1][i][cidx],
+                        "noise":  maps[2][i][cidx],
+                    },
+                    agg,
+                )
 
     mask_name = params.get("tomo_mask_name")
 
@@ -286,16 +351,20 @@ def _run_tm(
 
     skip_check = None if mask_name is None else _skip_check_tile
 
-    for batch in tilequeue.process(batch_size, check=skip_check):
+    n_pr = set()
+    for batch, epoch in tilequeue.process(batch_size, check=skip_check):
         # read batch of tiles
-        batch_ = batch + (batch[-1],) * (batch_size - len(batch))
+        batch_ = batch + [batch[-1]] * (batch_size - len(batch))
         tiles  = [read_tm_tiles(params["tomo_name"], c, tilesize, t) for t in batch_]
         tiles  = jax.device_put(np.stack(tiles), sharding)
+        # prepare angles
+        angles = jax.numpy.stack([inp["angles"][angles_idx[i]] for i in epoch])
+        offset = [angles_idx[i].start for i in epoch]
 
         # dispatch score computation over local_devices
         maps = _stopgap_parallel_tm(
             tiles, 
-            inp["angles"],
+            angles,
             inp["tmpl"],
             inp["mask"],
             padsize,
@@ -306,10 +375,15 @@ def _run_tm(
             params["apply_laplacian"],
         )
 
-        io_futures.append(io_exec.submit(_do_io, tidx["crop"], tilestore, maps, batch))
+        io_futures.append(io_exec.submit(_do_io, maps, batch, offset))
 
         if rank == 0:
-            print(f"  processed {noise_out.size()}/{n_tiles} tiles")
+            # this is only some rough information
+            tot = n_tiles * epochs
+            npr = f"{noise_out.size() * (epochs-max(epoch))/tot:.1f}"
+            if len(n_pr.intersection({npr})) == 0:
+                print(f"  processed {npr}% of {n_tiles} tiles")
+                n_pr.add(npr)
 
     _opt_stop_trace()
 
@@ -334,12 +408,12 @@ def _run_tm(
                 f"Processing of tiles is incomplete but {tilestore.size()}",
                 category=RuntimeWarning,
             )
-        print(f"  processed {n_processed}/{n_tiles} tiles")
+        print(f"  finished {n_processed}/{n_tiles} tiles")
         if n_skipped > 0:
             print(f"  skipped {n_skipped}/{n_tiles} empty tiles")
         print(f"\n Score computation took {toc-tic:.4g}s")
-        if n_processed < n_device:
-            mag = f"Resource overallocation: {n_device} gpus are allocated "\
+        if n_processed*epochs < n_device:
+            msg = f"Resource overallocation: {n_device} gpus are allocated "\
             "but only {n_processed} tiles have been processed."
             warnings.warn(msg, category=RuntimeWarning)
 
@@ -357,6 +431,7 @@ def _run_tm(
 def template_match(
     param_name,
     n_tiles=None,
+    n_epochs=None,
     random_seed=None,
     restart=False,
     cleanup=True,
@@ -372,6 +447,8 @@ def template_match(
         path to the input parameters star-file.
     n_tiles: int
         Number of tiles the tomogram is decomposed into.
+    n_epochs: int
+        Number of epochs to split angles into.
     random_seed: int or None
         random seed used for deterministic simulation setup during testing.
     restart: bool
@@ -404,4 +481,4 @@ def template_match(
         return 1
 
     for idx, line in params.iterrows():
-        _run_tm(idx, line, n_tiles, random_seed, restart, cleanup)
+        _run_tm(idx, line, n_tiles, n_epochs, random_seed, restart, cleanup)
