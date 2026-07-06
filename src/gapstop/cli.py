@@ -107,7 +107,7 @@ def sg_tm():
         "--template",
         help="path to templated input parameters star-file. " + \
              "The parameter 'tomo_name' must contain one or more unique " + \
-             "replacement tokens that can be found by the regex '\$[xX]+' " + \
+             "replacement tokens that can be found by the regex '\\$[xX]+' " + \
              ",i.e., a sequence of 'x' or 'X' preceded by '$'. The value " + \
              "for 'tomo_num' will be overwritten accordingly in every " + \
              "line and must not be templated explicitly.",

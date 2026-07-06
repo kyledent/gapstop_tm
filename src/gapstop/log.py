@@ -18,7 +18,7 @@ class _SplitLogger:
 
     def close(self):
         self.logfile.close()
-        sys.stdout = stream
+        sys.stdout = self.stream
 
     def flush(self):
         self.logfile.flush()

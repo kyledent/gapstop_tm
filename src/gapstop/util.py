@@ -122,7 +122,7 @@ def batch_params(tomo_list, template_name, outfile=None):
 
     # find token
     name  = template.loc[0, "tomo_name"]
-    token = re.findall("\$[xX]+", name)
+    token = re.findall(r"\$[xX]+", name)
 
     if len(token) == 0:
         msg = "Impossible to identify token in tomo-name-template."

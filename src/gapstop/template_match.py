@@ -204,7 +204,7 @@ def _run_tm(
         pending   = state["pending"]
         if pending == 0:
             if rank == 0:
-                print("\nLine {idx} already complete. Skipping restart ...")
+                print(f"\nLine {idx} already complete. Skipping restart ...")
             return 0
         if rank == 0:
             msg = f"\nRestarting calculations for {pending} pending tiles "\

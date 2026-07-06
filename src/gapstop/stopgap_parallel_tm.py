@@ -9,11 +9,10 @@ from functools import partial
 
 import jax.numpy as np
 from jax import vmap, pmap, lax
-from jax._src.lax.parallel import pargmax
-from jax.lax import pmax
 
 from .read_tm_tiles import read_tm_tiles
 from .rotation import rotate_volume
+from .del2 import del2
 
 def _get_padsize(tile, padded_size):
     """Non-jittable calculation of per-tile padsize.
