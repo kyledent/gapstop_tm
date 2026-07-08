@@ -247,7 +247,10 @@ def _run_tm(
     tilestore     = TileStore(outdir / f"maps_{idx}")
     score_out     = tilestore.create_dataset('scores')
     score_raw_out = tilestore.create_dataset('scores_raw')
-    noise_out     = tilestore.create_dataset('noise')
+    # noise map only exists when noise correction is on (stopgap_parallel_tm returns noise=None
+    # otherwise). Don't create the dataset when off, so TileStore.size()'s equal-count assertion
+    # (across datasets) still holds.
+    noise_out     = tilestore.create_dataset('noise') if params["noise_corr"] else None
     angle_out     = tilestore.create_dataset('angles')
 
     # compute scores
@@ -279,10 +282,11 @@ def _run_tm(
             score_out[t]     = scores[i][cidx]
             score_raw_out[t] = raw[i][cidx]
             angle_out[t]     = angles[i][cidx]
-            noise_out[t]     = noise[i][cidx]
+            if noise_out is not None:            # noise is None when noise_corr is off
+                noise_out[t] = noise[i][cidx]
 
         if rank == 0:
-            print(f"  processed {noise_out.size()}/{n_tiles} tiles")
+            print(f"  processed {score_out.size()}/{n_tiles} tiles")
 
     comm.Barrier()
     _opt_stop_trace()
